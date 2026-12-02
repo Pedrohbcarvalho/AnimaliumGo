@@ -56,7 +56,8 @@ public final class ControladoraFachadaSingleton {
     private List<Tipo> tiposPokemon;
     private static ControladoraFachadaSingleton INSTANCE = new ControladoraFachadaSingleton();
     private boolean sorteouLendario = false;
-    private List<Ovo> ovos = new ArrayList<>();
+    // Últimos ovos conhecidos (vindos do servidor). Os ovos vivem no servidor; ver sincronizarOvos.
+    private volatile List<Ovo> ovos = new ArrayList<>();
     private PerfilUsuario perfilUsuario; // perfil vindo da nuvem (GET /api/usuarios/me)
 
     // Espécies que o usuário já obteve (GET /api/capturas/me), idAnimal -> Animal. Decide o rótulo
@@ -104,30 +105,6 @@ public final class ControladoraFachadaSingleton {
     private ControladoraFachadaSingleton() {
         daoTipo();
         daoPokemons(this);
-        daoOvo();
-    }
-
-    private void daoOvo(){
-        if (user == null) return;
-        this.ovos.clear();
-
-        Cursor c = BancoDadosSingleton.getInstance().buscar("ovo",
-                new String[]{"idOvo","idPokemon","idTipoOvo","incubado","chocado","exibido","KmAndado"},
-                "exibido = 0 AND loginUsuario = ?", new String[]{user.getLogin()}, "");
-
-        while(c.moveToNext()){
-            int idO = c.getColumnIndex("idOvo");
-            int idP = c.getColumnIndex("idPokemon");
-            int idTO = c.getColumnIndex("idTipoOvo");
-            int idInc = c.getColumnIndex("incubado");
-            int idCho = c.getColumnIndex ("chocado");
-            int idExi = c.getColumnIndex ("exibido");
-            int idKmAnd = c.getColumnIndex ("KmAndado");
-
-            ovos.add(new Ovo(c.getInt(idO), c.getInt(idP), c.getString(idTO),c.getInt(idInc),c.getInt(idCho),c.getInt(idExi),c.getDouble(idKmAnd)));
-        }
-
-        c.close();
     }
 
     private void daoTipo(){
@@ -247,9 +224,6 @@ public final class ControladoraFachadaSingleton {
         }
         c.close();
 
-        if (achou) {
-            daoOvo();
-        }
         return achou;
     }
 
@@ -296,7 +270,7 @@ public final class ControladoraFachadaSingleton {
         InteracaoPokestop interacaoPokestop = new InteracaoPokestop(p, user, acesso);
         p.setDisponivel(false);
         aumentaXp("pokestop");
-        sorteiaOvo();
+        // O ovo é pedido ao servidor pela PokestopActivity (pegarOvo), que mostra o resultado
         return interacaoPokestop;
     }
 
@@ -455,159 +429,115 @@ public final class ControladoraFachadaSingleton {
         return doces;
     }
 
-    public List<Ovo> getOvos(){ return ovos; }
+    // ---------------------------------------------------------------------------------------
+    // Ovos (no servidor). Todos os ovos são iguais; o servidor sorteia a espécie ao chocar.
+    // ---------------------------------------------------------------------------------------
 
-    public void removeOvo(int i){
-        Ovo o = ovos.get(i);
-        ovos.remove(o);
+    public interface AoTerminarOvos {
+        void sucesso(RespostaOvos resposta);
+        // codigoHttp = 0 quando não houve resposta (sem conexão)
+        void falha(int codigoHttp, String mensagem);
     }
 
-    public Pokemon getPokemonOvo(int idOvo){
-        Pokemon p = null;
-        Cursor c = BancoDadosSingleton.getInstance().buscar("pokemon p, ovo o",new String[]{"p.idPokemon idPokemon","p.nome nome","p.categoria categoria","p.foto foto","p.icone icone","p.idDoce idDoce", "p.idPokemonBase idPokemonBase"},"o.idPokemon = p.idPokemon AND o.idOvo = '"+idOvo+"'","");
-        while (c.moveToNext()) {
-            int idP = c.getColumnIndex("idPokemon");
-            int name = c.getColumnIndex("nome");
-            int cat = c.getColumnIndex("categoria");
-            int foto = c.getColumnIndex("foto");
-            int icone = c.getColumnIndex("icone");
-            int idDoce = c.getColumnIndex("idDoce");
-            int idPokemonBase = c.getColumnIndex("idPokemonBase");
-
-            p = new Pokemon(c.getInt(idP),c.getString(name),c.getString(cat),c.getInt(foto),c.getInt(icone),c.getInt(idDoce),c.getInt(idPokemonBase),this);
-            Log.i("GET", "Nome: " + p.getNome());
-
-        }
-        c.close();
-        return p;
+    public interface AoTerminarOvo {
+        void sucesso(Ovo ovo);
+        void falha(int codigoHttp, String mensagem);
     }
 
-    public void setIncubado(int idOvo,int incubado){
-        ContentValues valores = new ContentValues();
-        valores.put("incubado",incubado);
-        BancoDadosSingleton.getInstance().atualizar("ovo",valores,"idOvo = '"+idOvo+"'");
-    }
+    public List<Ovo> getOvos() { return ovos; }
 
-    public void setExibido(int idOvo,int exibido){
-
-        ContentValues valores = new ContentValues();
-        valores.put("exibido",exibido);
-        BancoDadosSingleton.getInstance().atualizar("ovo",valores,"idOvo = '"+idOvo+"'");
-
-    }
-
-    public void setChocado(int idOvo,int chocado){
-
-        ContentValues valores = new ContentValues();
-        valores.put("chocado",chocado);
-        BancoDadosSingleton.getInstance().atualizar("ovo",valores,"idOvo = '"+idOvo+"'");
-
-    }
-
-    public void setKmAndado(int idOvo, double kmAndado){
-        ContentValues valores = new ContentValues();
-        valores.put("kmAndado",kmAndado);
-        BancoDadosSingleton.getInstance().atualizar("ovo",valores,"idOvo = '"+idOvo+"'");
-    }
-
-    public int quantidadeOvosIncubado(){
-        int quantidadeOvosIncubado = 0;
-        for(int i = 0; i < ovos.size(); i++){
-            if(ovos.get(i).getIncubado() == 1) quantidadeOvosIncubado++;
-        }
-        Log.i("INCUBADO:","Quantidade de ovos incubados: "+ quantidadeOvosIncubado);
-        return quantidadeOvosIncubado;
-    }
-
-    // Sorteia só o TIPO do ovo (C/I/R/L = 2/5/7/10 km). O animal NÃO é escolhido aqui:
-    // ele é sorteado ao chocar (ver sortearAnimalDoOvo). A coluna ovo.idPokemon fica com 0
-    // (sem uso; o SQLite do app não liga PRAGMA foreign_keys, então a FK legada não é aplicada).
-    public void sorteiaOvo(){
-        final int SEM_ANIMAL = 0;
-
-        //obtem hora atual
-        Map<String,String> tempo = TimeUtil.getHoraMinutoSegundoDiaMesAno();
-
-        Log.d("TEMPO",tempo.get("hora") +":"+tempo.get("minuto")+":"+tempo.get("segundo")+" - "+tempo.get("dia")+"/"+tempo.get("mes")+"/"+tempo.get("ano")+" "+tempo.get("timezone"));
-
-        //obtem valores a serem usado no critério de lendários
-        int numIntSorteado = RandomUtil.randomIntInRange(1,101);
-        int numIntSorteado2 = RandomUtil.randomIntInRange(1,101);
-        int somaMinSegAtual = (Integer.parseInt(tempo.get("minuto")) + Integer.parseInt(tempo.get("segundo")));
-
-        Log.d("SORTEIO_OVO","NumInt: " + numIntSorteado + " NumInt2: " + numIntSorteado2 + " SomaMinSeg: " + somaMinSegAtual);
-
-        //sorteia OVO LENDÁRIO (10 km)
-        if(numIntSorteado % 2 == 0 && numIntSorteado2 % 2 == 0 && somaMinSegAtual % 2 != 0){
-            cadastraOvo(SEM_ANIMAL, "L", 0, 0, 0, 0);
-            Log.d("SORTEIO_OVO","Ovo LENDÁRIO (10 km)");
-
-            //sorteia OVO RARO (7 km)
-        } else if(numIntSorteado % 2 != 0 && numIntSorteado2 % 2 != 0){
-            cadastraOvo(SEM_ANIMAL, "R", 0, 0, 0, 0);
-            Log.d("SORTEIO_OVO","Ovo RARO (7 km)");
-
-            //sorteia OVO INCOMUM (5 km)
-        } else if(numIntSorteado <= 35){
-            cadastraOvo(SEM_ANIMAL, "I", 0, 0, 0, 0);
-            Log.d("SORTEIO_OVO","Ovo INCOMUM (5 km)");
-
-            //Sorteia OVO COMUM (2 km)
-        } else {
-            cadastraOvo(SEM_ANIMAL, "C", 0, 0, 0, 0);
-            Log.d("SORTEIO_OVO","Ovo COMUM (2 km)");
-        }
-    }
-
-    // REGRA TEMPORÁRIA (2026-11): qualquer animal cadastrado pode sair do ovo, em sorteio
-    // uniforme. Será substituída por uma regra própria (ex.: região do jogador/raridade).
-    // Usa as espécies guardadas no aparelho (DadosDoJogo), então funciona sem internet.
-    // Retorna null se ainda não há nenhuma espécie guardada (1ª abertura sem internet).
-    public Animal sortearAnimalDoOvo() {
-        List<Animal> animais = DadosDoJogo.getInstance().getAnimais();
-        if (animais.isEmpty()) {
-            Log.w("SORTEIO_OVO", "Lista de animais vazia: o ovo espera para chocar");
-            return null;
-        }
-        Animal sorteado = animais.get(RandomUtil.randomIntInRange(0, animais.size()));
-        Log.d("SORTEIO_OVO", "Animal do ovo (regra temporária: qualquer animal): " + sorteado.getNomePopular());
-        return sorteado;
-    }
-
-    // Choca o ovo: sorteia o animal, registra no backend como captura de origem "ovo"
-    // (aparece no Diário) e dá o XP de chocar. Sem doces e sem tabela local de Pokémon.
-    // Retorna null quando ainda não há animal para sortear: o ovo continua esperando.
-    public Animal chocarOvo(int idOvo, android.location.Location local) {
-        final Animal animal = sortearAnimalDoOvo();
-        if (animal == null) return null;
+    // Envia os km caminhados pendentes (POST /api/ovos/caminhada) e recebe a lista atualizada.
+    // O servidor soma os km nos ovos incubados e choca os que completarem a distância:
+    // a espécie já volta registrada no Diário e com o XP de chocar.
+    public void sincronizarOvos(android.location.Location local, final AoTerminarOvos callback) {
+        final android.content.Context ctx = MyApp.getAppContext();
+        final double kmEnviados = teste.lucasvegi.pokemongooffline.Util.CaminhadaOvos.getKmPendentes(ctx);
 
         com.google.gson.JsonObject body = new com.google.gson.JsonObject();
-        body.addProperty("idAnimal", animal.getId());
+        body.addProperty("km", kmEnviados);
         body.addProperty("latitude", local != null ? local.getLatitude() : 0);
         body.addProperty("longitude", local != null ? local.getLongitude() : 0);
-        body.addProperty("origem", "ovo");
 
-        RetrofitClient.getApi().registrarCaptura(body).enqueue(new retrofit2.Callback<com.google.gson.JsonObject>() {
+        RetrofitClient.getApi().registrarCaminhada(body).enqueue(new retrofit2.Callback<RespostaOvos>() {
             @Override
-            public void onResponse(retrofit2.Call<com.google.gson.JsonObject> call, retrofit2.Response<com.google.gson.JsonObject> response) {
-                if (response.isSuccessful()) {
-                    animaisCapturados.put(animal.getId(), animal);
-                    Log.d("OVO", "Ovo " + idOvo + " chocou " + animal.getNomePopular() + " (registrado no servidor)");
+            public void onResponse(retrofit2.Call<RespostaOvos> call, retrofit2.Response<RespostaOvos> response) {
+                RespostaOvos resposta = response.body();
+                if (!response.isSuccessful() || resposta == null) {
+                    Log.e("OVOS", "Servidor recusou a caminhada (HTTP " + response.code() + "): " + motivoDoErro(response));
+                    callback.falha(response.code(), motivoDoErro(response));
+                    return;
+                }
+
+                teste.lucasvegi.pokemongooffline.Util.CaminhadaOvos.descontar(ctx, kmEnviados);
+                atualizarOvosConhecidos(resposta.getOvos());
+                for (Animal a : resposta.getChocados()) animaisCapturados.put(a.getId(), a);
+                if (resposta.getProgresso() != null) {
+                    salvarProgressoLocal(resposta.getProgresso().getXp(), resposta.getProgresso().getNivel());
+                }
+                Log.d("OVOS", String.format(java.util.Locale.US, "Caminhada enviada: %.3f km | ovos: %d | chocados: %d",
+                        kmEnviados, resposta.getOvos().size(), resposta.getChocados().size()));
+                callback.sucesso(resposta);
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<RespostaOvos> call, Throwable t) {
+                Log.e("OVOS", "Sem resposta ao enviar a caminhada: " + t.getMessage() + " (os km continuam guardados)");
+                callback.falha(0, t.getMessage());
+            }
+        });
+    }
+
+    // Pega um ovo depois da interação com a UFVStop (POST /api/ovos). 409 = inventário cheio.
+    public void pegarOvo(final AoTerminarOvo callback) {
+        RetrofitClient.getApi().pegarOvo().enqueue(new retrofit2.Callback<Ovo>() {
+            @Override
+            public void onResponse(retrofit2.Call<Ovo> call, retrofit2.Response<Ovo> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    List<Ovo> novos = new ArrayList<>(ovos);
+                    novos.add(response.body());
+                    ovos = novos;
+                    Log.d("OVOS", "Ovo " + response.body().getIdOvo() + " (" + response.body().getCor() + ") coletado");
+                    callback.sucesso(response.body());
                 } else {
-                    Log.e("OVO", "Erro ao registrar " + animal.getNomePopular() + " chocado: " + response.code());
+                    Log.w("OVOS", "Ovo não coletado (HTTP " + response.code() + "): " + motivoDoErro(response));
+                    callback.falha(response.code(), motivoDoErro(response));
                 }
             }
 
             @Override
-            public void onFailure(retrofit2.Call<com.google.gson.JsonObject> call, Throwable t) {
-                Log.e("OVO", "Falha ao registrar " + animal.getNomePopular() + " chocado: " + t.getMessage());
+            public void onFailure(retrofit2.Call<Ovo> call, Throwable t) {
+                callback.falha(0, t.getMessage());
             }
         });
-
-        aumentaXp("choca");
-        return animal;
     }
 
+    // Coloca o ovo na incubadora (PATCH /api/ovos/:id/incubar). 409 = incubadoras ocupadas.
+    public void incubarOvo(final int idOvo, final AoTerminarOvo callback) {
+        RetrofitClient.getApi().incubarOvo(idOvo).enqueue(new retrofit2.Callback<Ovo>() {
+            @Override
+            public void onResponse(retrofit2.Call<Ovo> call, retrofit2.Response<Ovo> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    // A partir de agora a caminhada conta para os ovos
+                    teste.lucasvegi.pokemongooffline.Util.CaminhadaOvos.setTemOvoIncubado(MyApp.getAppContext(), true);
+                    callback.sucesso(response.body());
+                } else {
+                    callback.falha(response.code(), motivoDoErro(response));
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<Ovo> call, Throwable t) {
+                callback.falha(0, t.getMessage());
+            }
+        });
+    }
+
+    private void atualizarOvosConhecidos(List<Ovo> lista) {
+        ovos = new ArrayList<>(lista);
+        boolean temIncubado = false;
+        for (Ovo o : lista) if (o.isIncubado()) temIncubado = true;
+        teste.lucasvegi.pokemongooffline.Util.CaminhadaOvos.setTemOvoIncubado(MyApp.getAppContext(), temIncubado);
+    }
 
     // LEGADO (2026-11): sorteio local de Pokémon, desligado. O mapa usa sorteiaAparecimentosAnimais.
     public void sorteiaAparecimentos(double LatMin, double LatMax, double LongMin, double LongMax){
@@ -833,6 +763,44 @@ public final class ControladoraFachadaSingleton {
         });
     }
 
+    public interface AoRegistrarTroca {
+        void sucesso();
+        void falha(String motivo);
+    }
+
+    // Registra no servidor a espécie RECEBIDA numa troca por Bluetooth (POST /api/capturas,
+    // origem "troca"). Sem XP; o servidor só aceita se o parceiro tiver a espécie. Quem deu a
+    // espécie continua com ela.
+    public void registrarTroca(final Animal recebido, String idParceiro, double latitude, double longitude,
+                               final AoRegistrarTroca callback) {
+        com.google.gson.JsonObject body = new com.google.gson.JsonObject();
+        body.addProperty("idAnimal", recebido.getId());
+        body.addProperty("latitude", latitude);
+        body.addProperty("longitude", longitude);
+        body.addProperty("origem", "troca");
+        body.addProperty("idUsuarioParceiro", idParceiro);
+
+        RetrofitClient.getApi().registrarCaptura(body).enqueue(new retrofit2.Callback<com.google.gson.JsonObject>() {
+            @Override
+            public void onResponse(retrofit2.Call<com.google.gson.JsonObject> call, retrofit2.Response<com.google.gson.JsonObject> response) {
+                if (response.isSuccessful()) {
+                    animaisCapturados.put(recebido.getId(), recebido);
+                    Log.d("TROCA", "Servidor registrou a troca: " + recebido.getNomePopular());
+                    callback.sucesso();
+                } else {
+                    String motivo = motivoDoErro(response);
+                    Log.e("TROCA", "Servidor RECUSOU a troca (HTTP " + response.code() + "): " + motivo);
+                    callback.falha(motivo);
+                }
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<com.google.gson.JsonObject> call, Throwable t) {
+                callback.falha("sem conexão com o servidor");
+            }
+        });
+    }
+
     // "XP 1240, nível 2" a partir do progresso devolvido pelo POST /api/capturas
     private static String descreverProgresso(com.google.gson.JsonObject resposta) {
         if (resposta.has("progresso") && resposta.get("progresso").isJsonObject()) {
@@ -911,32 +879,14 @@ public final class ControladoraFachadaSingleton {
 
         user = null;
         perfilUsuario = null;
-        ovos.clear();
+        ovos = new ArrayList<>();
+        teste.lucasvegi.pokemongooffline.Util.CaminhadaOvos.limpar(MyApp.getAppContext());
         aparecimentos = new Aparecimento[0];
         animaisCapturados.clear();
         capturasCarregadas = false;
 
         TokenManager.limpar(MyApp.getAppContext());
         return true;
-    }
-
-    public void cadastraOvo(int idPokemon, String idTipoOvo, int incubado, int chocado, int exibido, int KmAndado){
-        if(this.ovos.size() < 9){
-
-            ContentValues valores = new ContentValues();
-            valores.put("idPokemon", idPokemon);
-            valores.put("idTipoOvo", idTipoOvo);
-            valores.put("loginUsuario", user.getLogin());
-            valores.put("incubado", incubado);
-            valores.put("chocado", chocado);
-            valores.put("exibido", exibido);
-            valores.put("KmAndado", KmAndado);
-
-            BancoDadosSingleton.getInstance().inserir("ovo", valores);
-
-            //adiciona na lista de ovos
-            daoOvo();
-        }
     }
 
     // Há sessão quando existe refresh token salvo E o dono dele está no SQLite.

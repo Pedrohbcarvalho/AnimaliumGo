@@ -7,10 +7,8 @@ import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.Gravity;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -22,78 +20,77 @@ import java.util.List;
 import teste.lucasvegi.pokemongooffline.Model.Animal;
 import teste.lucasvegi.pokemongooffline.Model.ControladoraFachadaSingleton;
 import teste.lucasvegi.pokemongooffline.Model.Ovo;
+import teste.lucasvegi.pokemongooffline.Model.RespostaOvos;
 import teste.lucasvegi.pokemongooffline.R;
 import teste.lucasvegi.pokemongooffline.Util.ImagemRemotaUtil;
+import teste.lucasvegi.pokemongooffline.Util.RedeUtil;
 import teste.lucasvegi.pokemongooffline.Util.ViewUnitsUtil;
 import teste.lucasvegi.pokemongooffline.View.AdapterOvos;
 
-public class OvosActivity extends Activity implements AdapterView.OnItemClickListener {
+// Tela de ovos. Os ovos ficam no servidor: ao abrir, a tela envia os km caminhados que o
+// aparelho acumulou (CaminhadaOvos) e recebe a lista atualizada e os ovos que chocaram.
+public class OvosActivity extends Activity {
     private static final int TAMANHO_FOTO_TOAST_DP = 120;
-    private List<Ovo> ovos;
+    private static final int MAX_OVOS = 9;
+
+    private final List<Ovo> ovos = new ArrayList<>();
+    private AdapterOvos adapterOvos;
+    private TextView txtTotal;
     private MediaPlayer mediaPlayer;
-    private Toast toastChocado;
-    private List<Animal> animaisChocados = new ArrayList<Animal>();
-    private Location localizacaoAtual = null;
+    private Location localizacaoAtual;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_ovos);
-        try {
-            TextView txtTotal = (TextView) findViewById(R.id.txtOvosTotal);
 
+        txtTotal = (TextView) findViewById(R.id.txtOvosTotal);
+        ListView listView = (ListView) findViewById(R.id.listaOvos);
 
-            ovos = ControladoraFachadaSingleton.getInstance().getOvos();
-            ListView listView = (ListView) findViewById(R.id.listaOvos);
+        Intent it = getIntent();
+        localizacaoAtual = it.getParcelableExtra("location");
 
-            Intent it = getIntent();
-            localizacaoAtual = it.getParcelableExtra("location");
+        adapterOvos = new AdapterOvos(ovos, this);
+        listView.setAdapter(adapterOvos);
 
-            // Percorre de trás para frente: remover um ovo chocado não desloca os que ainda faltam verificar
-            for (int i = ovos.size() - 1; i >= 0; i--) {
-                if (ovos.get(i).getLocalizacao() == null && ovos.get(i).getIncubado() == 1) {
-                    ovos.get(i).setLocalizacao(localizacaoAtual);
-                }
+        mediaPlayer = MediaPlayer.create(getBaseContext(), R.raw.tema_menu);
+        if (mediaPlayer != null) mediaPlayer.setLooping(true);
 
-                if (ovos.get(i).getIncubado() == 1) {
+        carregarOvos();
+    }
 
-                    double distancia = localizacaoAtual.distanceTo(ovos.get(i).getLocalizacao()) / 1000;
-                    Log.i("OVOS", "Distância: " + distancia);
-                    ovos.get(i).setKmAndado(ovos.get(i).getKmAndado() + distancia);
-                    ovos.get(i).setLocalizacao(localizacaoAtual);
-                    ControladoraFachadaSingleton.getInstance().setKmAndado(ovos.get(i).getIdOvo(), ovos.get(i).getKmAndado());
-
-                    //testa se ovo chocou
-                    if (ovos.get(i).getKmAndado() >= ovos.get(i).getKm()) {
-                        //sorteia o animal (REGRA TEMPORÁRIA: qualquer animal) e registra no servidor.
-                        //null = lista de animais ainda não carregada: o ovo espera, sem perder a km.
-                        Animal animal = ControladoraFachadaSingleton.getInstance().chocarOvo(ovos.get(i).getIdOvo(), ovos.get(i).getLocalizacao());
-                        if (animal == null) continue;
-
-                        ovos.get(i).setChocado(1);
-                        ControladoraFachadaSingleton.getInstance().setChocado(ovos.get(i).getIdOvo(), 1);
-                        //ovo já foi exibido
-                        ControladoraFachadaSingleton.getInstance().setExibido(ovos.get(i).getIdOvo(), 1);
-
-                        //remove ovo da lista de ovos
-                        animaisChocados.add(animal);
-                        ovos.remove(i);
-
-                    }
-                }
-            }
-            //total de ovos na lista
-            int total = ControladoraFachadaSingleton.getInstance().getOvos().size();
-            txtTotal.setText("Ovos: " + total + "/9");
-
-            AdapterOvos adapterOvos = new AdapterOvos(ovos, this);
-            listView.setAdapter(adapterOvos);
-            listView.setOnItemClickListener(this);
-            mediaPlayer = MediaPlayer.create(getBaseContext(), R.raw.tema_menu);
-            mediaPlayer.setLooping(true);
-            exibirChocados();
-        }catch (Exception e){
-            Log.e("OVOS", "ERRO: " + e.getMessage());
+    private void carregarOvos() {
+        if (!RedeUtil.temInternet(this)) {
+            txtTotal.setText("Ovos: sem conexão");
+            Toast.makeText(this, "Sem conexão. Conecte-se para ver e chocar seus ovos "
+                    + "(a distância caminhada continua guardada).", Toast.LENGTH_LONG).show();
+            return;
         }
+
+        txtTotal.setText("Ovos: carregando...");
+        ControladoraFachadaSingleton.getInstance().sincronizarOvos(localizacaoAtual,
+                new ControladoraFachadaSingleton.AoTerminarOvos() {
+                    @Override
+                    public void sucesso(RespostaOvos resposta) {
+                        if (isFinishing()) return;
+                        ovos.clear();
+                        ovos.addAll(resposta.getOvos());
+                        adapterOvos.setKmParaChocar(resposta.getKmParaChocar());
+                        adapterOvos.notifyDataSetChanged();
+                        txtTotal.setText("Ovos: " + ovos.size() + "/" + MAX_OVOS);
+                        exibirChocados(resposta.getChocados());
+                    }
+
+                    @Override
+                    public void falha(int codigoHttp, String mensagem) {
+                        if (isFinishing()) return;
+                        txtTotal.setText("Ovos: indisponível");
+                        Toast.makeText(OvosActivity.this, codigoHttp == 0
+                                        ? "Sem conexão com o servidor. A distância caminhada continua guardada."
+                                        : "Não foi possível carregar seus ovos. Tente novamente.",
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
     }
 
     @Override
@@ -123,30 +120,23 @@ public class OvosActivity extends Activity implements AdapterView.OnItemClickLis
     @Override
     protected void onDestroy() {
         super.onDestroy();
-
         try {
             if (mediaPlayer != null) {
                 mediaPlayer.release();
                 mediaPlayer = null;
             }
-        }catch (Exception e){
+        } catch (Exception e) {
             Log.e("OVOS", "ERRO: " + e.getMessage());
         }
     }
 
-
-    public void clickVoltar(View v){
-        for (int i = 0; i < ovos.size(); i++) {
-            if (ovos.get(i).getLocalizacao() == null && ovos.get(i).getIncubado() == 1) {
-                ovos.get(i).setLocalizacao(localizacaoAtual);
-            }
-        }
+    public void clickVoltar(View v) {
         finish();
     }
 
     // Toast com os animais que acabaram de chocar. Os layouts têm 1, 2 ou 3 fotos:
     // com mais de 3 ovos de uma vez, mostra as 3 primeiras fotos e todos os nomes.
-    public void exibirChocados(){
+    private void exibirChocados(List<Animal> animaisChocados) {
         int qtd = animaisChocados.size();
         if (qtd == 0) return;
 
@@ -163,7 +153,8 @@ public class OvosActivity extends Activity implements AdapterView.OnItemClickLis
             nomes.append(animaisChocados.get(i).getNomePopular());
         }
         TextView txt = (TextView) layout.findViewById(R.id.txtPokemon);
-        txt.setText("Oba! " + nomes + (qtd == 1 ? " foi chocado!" : " foram chocados!"));
+        txt.setText("Oba! " + nomes + (qtd == 1 ? " foi chocado!" : " foram chocados!")
+                + " (+" + (100 * qtd) + " XP)");
 
         int[] idsFotos = {R.id.imgPokemon, R.id.imgPokemon2, R.id.imgPokemon3};
         int ladoPx = (int) ViewUnitsUtil.convertDpToPixel(TAMANHO_FOTO_TOAST_DP);
@@ -173,17 +164,10 @@ public class OvosActivity extends Activity implements AdapterView.OnItemClickLis
             ImagemRemotaUtil.carregarImagem(foto, animaisChocados.get(i).getFotoUrl(), ladoPx, null);
         }
 
-        toastChocado = new Toast(getApplicationContext());
+        Toast toastChocado = new Toast(getApplicationContext());
         toastChocado.setGravity(Gravity.CENTER_VERTICAL, 0, 100);
         toastChocado.setDuration(Toast.LENGTH_LONG);
         toastChocado.setView(layout);
         toastChocado.show();
-        animaisChocados.clear();
-    }
-
-
-    @Override
-    public void onItemClick(AdapterView<?> adapterView, View view, int i, long l) {
-
     }
 }

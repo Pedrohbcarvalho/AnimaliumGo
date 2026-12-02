@@ -1,5 +1,6 @@
 package teste.lucasvegi.pokemongooffline.Controller;
 
+import android.Manifest;
 import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
@@ -9,287 +10,277 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
-import android.media.MediaPlayer;
 import android.os.Bundle;
-import android.os.SystemClock;
 import android.util.Log;
-import android.util.Pair;
 import android.view.View;
-import android.widget.Button;
-import android.widget.Adapter;
 import android.widget.AdapterView;
+import android.widget.Button;
 import android.widget.ListView;
-import android.widget.TextView;
 import android.widget.Toast;
+
+import androidx.core.app.ActivityCompat;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import teste.lucasvegi.pokemongooffline.Model.ControladoraFachadaSingleton;
 import teste.lucasvegi.pokemongooffline.R;
 import teste.lucasvegi.pokemongooffline.Util.MyApp;
-import teste.lucasvegi.pokemongooffline.View.AdapterPokedex;
 import teste.lucasvegi.pokemongooffline.View.AdapterTroca;
 
-import static teste.lucasvegi.pokemongooffline.Controller.PerfilActivity.PERFIL_TROCA;
+// Primeira tela da troca: encontra o aparelho do outro jogador e abre a conexão Bluetooth.
+// Os dois celulares ficam ouvindo (AcceptThread); quem toca no nome do outro conecta
+// (ConnectThread). Conectados, os dois abrem a TrocaListaPokemonActivity (troca de espécies).
+public class TrocaListaUsuariosActivity extends Activity implements AdapterView.OnItemClickListener {
 
-public class TrocaListaUsuariosActivity extends Activity implements AdapterView.OnItemClickListener{
+    private static final String TAG = "TROCA";
+    private static final int REQUEST_VISIVEL = 1;
+    private static final int REQUEST_LOCALIZACAO = 2;
+    // Tempo em que o aparelho fica visível para os outros jogadores
+    private static final int SEGUNDOS_VISIVEL = 300;
 
-    static final int REQUEST_ENABLE_BT = 1;
     protected static final String NAME = "SERVIDOR_TROCAS";
     protected static final UUID uuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
 
-    BluetoothAdapter bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
-    List<BluetoothDevice> bluetoothDevices = null;
+    private final BluetoothAdapter bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
+    private final List<BluetoothDevice> bluetoothDevices = new ArrayList<>();
+    private AdapterTroca adapterTroca;
 
-    protected AcceptThread acceptThread;
-    protected ConnectThread connectThread;
+    private AcceptThread acceptThread;
+    private ConnectThread connectThread;
+    private boolean receptorRegistrado = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_troca_lista_usuarios);
 
-        // Register for broadcasts when a device is discovered.
-        IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_FOUND);
-        registerReceiver(receiver, filter);
-
-         if (!bluetoothAdapter.isEnabled()) {
-            Intent enableBtIntent = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
-            startActivityForResult(enableBtIntent, REQUEST_ENABLE_BT);
+        if (bluetoothAdapter == null) {
+            Toast.makeText(this, "Este aparelho não tem Bluetooth.", Toast.LENGTH_LONG).show();
+            finish();
+            return;
         }
 
-        // Inicializa a lista
-        bluetoothDevices = new ArrayList<BluetoothDevice>();
+        ListView listView = (ListView) findViewById(R.id.bluetooth_user_list);
+        adapterTroca = new AdapterTroca(bluetoothDevices, this);
+        listView.setAdapter(adapterTroca);
+        listView.setOnItemClickListener(this);
 
-        //inicia o servidor
+        // Registrado UMA vez (antes era registrado de novo a cada busca e a lista duplicava)
+        IntentFilter filtro = new IntentFilter();
+        filtro.addAction(BluetoothDevice.ACTION_FOUND);
+        filtro.addAction(BluetoothAdapter.ACTION_DISCOVERY_STARTED);
+        filtro.addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
+        registerReceiver(receiver, filtro);
+        receptorRegistrado = true;
+
+        // Pede para o aparelho ficar visível: liga o Bluetooth se preciso e permite que o outro
+        // jogador encontre este celular na busca
+        Intent visivel = new Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE);
+        visivel.putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, SEGUNDOS_VISIVEL);
+        startActivityForResult(visivel, REQUEST_VISIVEL);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_VISIVEL) return;
+
+        if (resultCode == RESULT_CANCELED || !bluetoothAdapter.isEnabled()) {
+            Toast.makeText(this, "A troca precisa do Bluetooth ligado e do aparelho visível.", Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+        iniciarServidor();
+        listarPareados();
+    }
+
+    private void iniciarServidor() {
+        if (acceptThread != null) return;
         acceptThread = new AcceptThread();
         acceptThread.start();
+    }
 
-        //busca dispositivos
-        //bluetoothAdapter.startDiscovery();
+    // Aparelhos já pareados aparecem logo, sem esperar a busca
+    private void listarPareados() {
+        for (BluetoothDevice d : bluetoothAdapter.getBondedDevices()) adicionar(d);
+        adapterTroca.notifyDataSetChanged();
+    }
+
+    private void adicionar(BluetoothDevice device) {
+        if (device == null || device.getName() == null) return;
+        for (BluetoothDevice d : bluetoothDevices) {
+            if (d.getAddress().equals(device.getAddress())) return;
+        }
+        bluetoothDevices.add(device);
     }
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
-            if (BluetoothDevice.ACTION_FOUND.equals(action)) {
-
-                // Discovery has found a device. Get the BluetoothDevice
-                // object and its info from the Intent.
-                BluetoothDevice device = intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE);
-
-                //Adiciona o dispositivo na lista
-                if(device.getName() != null)
-                bluetoothDevices.add(device);
-
-            }
             Button btn = (Button) findViewById(R.id.buscar);
-            if (BluetoothAdapter.ACTION_DISCOVERY_STARTED.equals(action)) {
-                // No início da busca, alerta o usuário para o período de espera
-                int duration = Toast.LENGTH_LONG;
-                Toast toast = Toast.makeText(context, "Aguarde...", duration);
-                toast.show();
+
+            if (BluetoothDevice.ACTION_FOUND.equals(action)) {
+                adicionar((BluetoothDevice) intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE));
+                adapterTroca.notifyDataSetChanged();
+            } else if (BluetoothAdapter.ACTION_DISCOVERY_STARTED.equals(action)) {
+                Toast.makeText(context, "Procurando jogadores próximos...", Toast.LENGTH_LONG).show();
             } else if (BluetoothAdapter.ACTION_DISCOVERY_FINISHED.equals(action)) {
-                // Habilita o botão novamente e restaura a cor original
                 btn.setEnabled(true);
                 btn.setTextColor(Color.parseColor("#000000"));
-                listar();
+                if (bluetoothDevices.isEmpty()) {
+                    Toast.makeText(context, "Nenhum jogador encontrado. O outro celular também precisa estar nesta tela.",
+                            Toast.LENGTH_LONG).show();
+                }
             }
         }
     };
 
     public void updateBT(View v) {
+        // A busca por aparelhos exige a permissão de localização (Android 6+)
+        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, REQUEST_LOCALIZACAO);
+            return;
+        }
+        if (!bluetoothAdapter.isEnabled()) {
+            Toast.makeText(this, "Ligue o Bluetooth para buscar jogadores.", Toast.LENGTH_LONG).show();
+            return;
+        }
 
         Button btn = (Button) findViewById(R.id.buscar);
         btn.setTextColor(Color.parseColor("#808080"));
         btn.setEnabled(false);
 
         bluetoothDevices.clear();
-
-        // Filtro de controle para o método assíncrono startDiscovery
-        IntentFilter filter = new IntentFilter();
-
-        filter.addAction(BluetoothDevice.ACTION_FOUND);
-        filter.addAction(BluetoothAdapter.ACTION_DISCOVERY_STARTED);
-        filter.addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
-
-        registerReceiver(receiver, filter);
+        listarPareados();
+        if (bluetoothAdapter.isDiscovering()) bluetoothAdapter.cancelDiscovery();
         bluetoothAdapter.startDiscovery();
     }
 
-    public void listar() {
-
-        try {
-
-            //Prepara a ListView customizada da troca de usuários
-            ListView listView = (ListView) findViewById(R.id.bluetooth_user_list);
-            AdapterTroca adapterTroca = new AdapterTroca(bluetoothDevices, this);
-
-            listView.setAdapter(adapterTroca);
-            listView.setOnItemClickListener(this);
-
-        }catch (Exception e){
-            Log.e("TROCA", "ERRO AO LISTAR: " + e.getMessage());
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_LOCALIZACAO) return;
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            updateBT(null);
+        } else {
+            Toast.makeText(this, "Sem a permissão de localização o Android não deixa buscar aparelhos.",
+                    Toast.LENGTH_LONG).show();
         }
-
     }
 
-    public void clickVoltar(View v){
+    public void clickVoltar(View v) {
         finish();
     }
 
     @Override
     protected void onDestroy() {
-
-        // Don't forget to unregister the ACTION_FOUND receiver.
-        unregisterReceiver(receiver);
-
-        if(acceptThread != null)
-            acceptThread.cancel();
-
+        if (receptorRegistrado) unregisterReceiver(receiver);
+        if (bluetoothAdapter != null && bluetoothAdapter.isDiscovering()) bluetoothAdapter.cancelDiscovery();
+        if (acceptThread != null) acceptThread.cancel();
         super.onDestroy();
     }
 
     @Override
     public void onItemClick(AdapterView<?> adapterView, View view, int idx, long id) {
-        // Recupera o device selecionado
         BluetoothDevice device = bluetoothDevices.get(idx);
 
-        //Encerra a conexão antiga
-        if(connectThread != null)
-            connectThread.cancel();
+        if (connectThread != null) connectThread.cancel();
 
-        //Inicia uma nova
+        Toast.makeText(this, "Conectando a " + device.getName() + "...", Toast.LENGTH_SHORT).show();
         connectThread = new ConnectThread(device);
         connectThread.start();
-
     }
 
     private class AcceptThread extends Thread {
         private final BluetoothServerSocket mmServerSocket;
 
-        public AcceptThread() {
-            // Use a temporary object that is later assigned to mmServerSocket
-            // because mmServerSocket is final.
+        AcceptThread() {
             BluetoothServerSocket tmp = null;
             try {
-                // MY_UUID is the app's UUID string, also used by the client code.
                 tmp = bluetoothAdapter.listenUsingRfcommWithServiceRecord(NAME, uuid);
             } catch (IOException e) {
-                Log.e("Socket Fail", "Socket's listen() method failed", e);
+                Log.e(TAG, "Não foi possível abrir o servidor Bluetooth", e);
             }
             mmServerSocket = tmp;
         }
 
         public void run() {
-            BluetoothSocket socket = null;
-            // Keep listening until exception occurs or a socket is returned.
-
-            Log.e("TROCA", "Running Server");
-
-            while (true) {
-                try {
-                    socket = mmServerSocket.accept();
-
-                    if (socket != null) {
-                        // A connection was accepted. Perform work associated with
-                        // the connection in a separate thread.
-                        manageMyConnectedSocket(socket);
-                        mmServerSocket.close();
-                        break;
-                    }
-                } catch (IOException e) {
-                    Log.e("TROCA", "Socket's accept() method failed", e);
-                    break;
+            if (mmServerSocket == null) return; // Bluetooth desligado: nada a ouvir
+            try {
+                BluetoothSocket socket = mmServerSocket.accept();
+                if (socket != null) {
+                    manageMyConnectedSocket(socket);
+                    mmServerSocket.close();
                 }
+            } catch (IOException e) {
+                Log.d(TAG, "Servidor Bluetooth encerrado: " + e.getMessage());
             }
         }
 
-        // Closes the connect socket and causes the thread to finish.
-        public void cancel() {
-
-            Log.e("TROCA", "Closing Server");
-
+        void cancel() {
             try {
-                mmServerSocket.close();
+                if (mmServerSocket != null) mmServerSocket.close();
             } catch (IOException e) {
-                Log.e("TROCA", "Could not close the connect socket", e);
+                Log.e(TAG, "Erro ao fechar o servidor Bluetooth", e);
             }
         }
     }
 
     private class ConnectThread extends Thread {
         private final BluetoothSocket mmSocket;
-        private final BluetoothDevice mmDevice;
 
-        public ConnectThread(BluetoothDevice device) {
-            // Use a temporary object that is later assigned to mmSocket
-            // because mmSocket is final.
+        ConnectThread(BluetoothDevice device) {
             BluetoothSocket tmp = null;
-            mmDevice = device;
-
             try {
-                // Get a BluetoothSocket to connect with the given BluetoothDevice.
-                // MY_UUID is the app's UUID string, also used in the server code.
                 tmp = device.createRfcommSocketToServiceRecord(uuid);
             } catch (IOException e) {
-                Log.e("TROCA", "Socket's create() method failed", e);
+                Log.e(TAG, "Não foi possível criar o socket", e);
             }
             mmSocket = tmp;
         }
 
         public void run() {
-            // Cancel discovery because it otherwise slows down the connection.
+            if (mmSocket == null) return;
+            // A busca deixa a conexão lenta
             bluetoothAdapter.cancelDiscovery();
-
-            Log.e("TROCA", "Running Client");
-
             try {
-                // Connect to the remote device through the socket. This call blocks
-                // until it succeeds or throws an exception.
                 mmSocket.connect();
             } catch (IOException connectException) {
-                // Unable to connect; close the socket and return.
-                try {
-                    mmSocket.close();
-                } catch (IOException closeException) {
-                    Log.e("TROCA", "Could not close the client socket", closeException);
-                }
+                cancel();
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(TrocaListaUsuariosActivity.this,
+                                "Não foi possível conectar. O outro jogador precisa estar nesta tela.",
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
                 return;
             }
-
-            // The connection attempt succeeded. Perform work associated with
-            // the connection in a separate thread.
             manageMyConnectedSocket(mmSocket);
         }
 
-        // Closes the client socket and causes the thread to finish.
-        public void cancel() {
-
-            Log.e("Troca", "Closing Client");
-
+        void cancel() {
             try {
-                mmSocket.close();
+                if (mmSocket != null) mmSocket.close();
             } catch (IOException e) {
-                Log.e("TROCA", "Could not close the client socket", e);
+                Log.e(TAG, "Erro ao fechar o socket", e);
             }
         }
     }
 
-    public void manageMyConnectedSocket(BluetoothSocket socket){
-
-        Log.e("TROCA", "Conexao Efetuada");
-
-        if(acceptThread != null)
-            acceptThread.cancel();
+    private void manageMyConnectedSocket(BluetoothSocket socket) {
+        Log.d(TAG, "Conexão Bluetooth estabelecida");
+        if (acceptThread != null) acceptThread.cancel();
 
         MyApp.setBluetoothSocket(socket);
-
-        Intent it = new Intent(this, TrocaListaPokemonActivity.class);
-        startActivity(it);
+        startActivity(new Intent(this, TrocaListaPokemonActivity.class));
+        finish();
     }
 }

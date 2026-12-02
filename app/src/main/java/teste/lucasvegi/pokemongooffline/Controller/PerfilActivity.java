@@ -24,6 +24,7 @@ import teste.lucasvegi.pokemongooffline.Model.Pokemon;
 import teste.lucasvegi.pokemongooffline.Model.PokemonCapturado;
 import teste.lucasvegi.pokemongooffline.Model.SincronizadorVgi;
 import teste.lucasvegi.pokemongooffline.Model.Usuario;
+import teste.lucasvegi.pokemongooffline.Util.RedeUtil;
 import teste.lucasvegi.pokemongooffline.R;
 import teste.lucasvegi.pokemongooffline.Util.BancoDadosSingleton;
 
@@ -54,7 +55,7 @@ public class PerfilActivity extends Activity {
                 } else if (resultCode == RESULT_CANCELED){
 
                     Context context = getApplicationContext();
-                    CharSequence text = "Seu Bluetooth está desligado. Ative-o para realizar troca de pokémons.";
+                    CharSequence text = "Seu Bluetooth está desligado. Ative-o para realizar a troca de espécies.";
                     int duration = Toast.LENGTH_SHORT;
 
                     Toast toast = Toast.makeText(context, text, duration);
@@ -104,12 +105,8 @@ public class PerfilActivity extends Activity {
             //Define o início da aventura
             txtInicioAventura.setText(ControladoraFachadaSingleton.getInstance().getUsuario().getDtCadastro());
 
-            //Define o número de pokemons capturados pelo usuário
-            int contCaptura = 0;
-            for (Map.Entry<Pokemon,List<PokemonCapturado>> entry : ControladoraFachadaSingleton.getInstance().getUsuario().getPokemons().entrySet()){
-                contCaptura += entry.getValue().size();
-            }
-            txtNumCapturas.setText(contCaptura+"");
+            //Número de espécies no Diário (vindas do servidor)
+            txtNumCapturas.setText(String.valueOf(ControladoraFachadaSingleton.getInstance().getAnimaisCapturados().size()));
 
         }catch (Exception e){
             Log.e("PERFIL", "ERRO: " + e.getMessage());
@@ -131,42 +128,21 @@ public class PerfilActivity extends Activity {
         ((TextView) findViewById(R.id.txtNivel)).setText("Nível " + usuario.getNivel());
     }
 
+    // Troca de espécies por Bluetooth. Precisa de internet: cada lado registra no servidor a
+    // espécie que recebeu. A tela seguinte liga o Bluetooth e deixa o aparelho visível.
     public void clickTroca(View v) {
-        try {
-            BluetoothAdapter bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
-            if (bluetoothAdapter == null) {
-                Context context = getApplicationContext();
-                CharSequence text = "Seu dispositivo não suporta Bluetooth: a troca de pokémons esta'desabilitada para você.";
-                int duration = Toast.LENGTH_SHORT;
-
-                Toast toast = Toast.makeText(context, text, duration);
-                toast.show();
-
-                troca.setEnabled(false);
-
-                return;
-            }
-            else if (!bluetoothAdapter.isEnabled()) {
-
-                if(!troca.isEnabled())
-                    troca.setEnabled(true);
-
-                Intent enableBtIntent = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
-                startActivityForResult(enableBtIntent, REQUEST_ENABLE_BT);
-
-                onActivityResult(REQUEST_ENABLE_BT, 8989, enableBtIntent);
-            }
-            else  {
-                if(!troca.isEnabled())
-                    troca.setEnabled(true);
-
-                Intent it = new Intent(this, TrocaListaUsuariosActivity.class);
-                startActivityForResult(it,PERFIL_TROCA);
-            }
-
-        } catch (Exception e){
-            Log.e("TROCA", "ERRO: " + e.getMessage());
+        if (BluetoothAdapter.getDefaultAdapter() == null) {
+            Toast.makeText(this, "Seu aparelho não tem Bluetooth: a troca de espécies não está disponível.",
+                    Toast.LENGTH_LONG).show();
+            troca.setEnabled(false);
+            return;
         }
+        if (!RedeUtil.temInternet(this)) {
+            Toast.makeText(this, "Sem conexão. A troca precisa de internet para registrar a espécie recebida.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        startActivityForResult(new Intent(this, TrocaListaUsuariosActivity.class), PERFIL_TROCA);
     }
 
     public void clickRegistrosVgi(View v) {

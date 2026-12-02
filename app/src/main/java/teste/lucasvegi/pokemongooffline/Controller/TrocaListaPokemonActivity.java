@@ -1,433 +1,367 @@
 package teste.lucasvegi.pokemongooffline.Controller;
 
 import android.app.Activity;
-import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
-import android.content.BroadcastReceiver;
-import android.content.ContentValues;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
-import android.content.pm.PackageManager;
-import android.database.Cursor;
-import android.location.Criteria;
-import android.location.LocationListener;
+import android.location.Location;
 import android.location.LocationManager;
-import android.media.Image;
-import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Message;
+import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.ListView;
-import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.nio.charset.Charset;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
-import teste.lucasvegi.pokemongooffline.Model.Aparecimento;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+import teste.lucasvegi.pokemongooffline.Model.Animal;
 import teste.lucasvegi.pokemongooffline.Model.ControladoraFachadaSingleton;
-import teste.lucasvegi.pokemongooffline.Model.Pokemon;
-import teste.lucasvegi.pokemongooffline.Model.PokemonCapturado;
+import teste.lucasvegi.pokemongooffline.Model.DadosDoJogo;
+import teste.lucasvegi.pokemongooffline.Model.PerfilUsuario;
+import teste.lucasvegi.pokemongooffline.Model.RetrofitClient;
 import teste.lucasvegi.pokemongooffline.R;
-import teste.lucasvegi.pokemongooffline.Util.BancoDadosSingleton;
+import teste.lucasvegi.pokemongooffline.Util.ImagemRemotaUtil;
 import teste.lucasvegi.pokemongooffline.Util.MyApp;
-import teste.lucasvegi.pokemongooffline.View.AdapterPokedex;
+import teste.lucasvegi.pokemongooffline.Util.RedeUtil;
+import teste.lucasvegi.pokemongooffline.Util.ViewUnitsUtil;
 import teste.lucasvegi.pokemongooffline.View.AdapterTrocaPokemonsList;
 
-public class TrocaListaPokemonActivity extends Activity implements AdapterView.OnItemClickListener{
+// Troca de espécies do Diário entre dois jogadores conectados por Bluetooth.
+// Quem oferece CONTINUA com a espécie (o Diário é um catálogo). Quando os dois aceitam, cada
+// celular registra no servidor a espécie que recebeu (POST /api/capturas, origem "troca");
+// o servidor só aceita se o parceiro realmente tiver a espécie. Logs: tag TROCA.
+//
+// Protocolo (texto, uma mensagem por linha):
+//   OLA <idUsuario>     identifica o jogador no servidor (enviado ao conectar)
+//   OFERTA <idAnimal>   espécie oferecida (trocar a oferta desfaz os "aceito")
+//   ACEITO / RECUSO
+public class TrocaListaPokemonActivity extends Activity implements AdapterView.OnItemClickListener {
 
-    private List<Pokemon> pokemons;
+    private static final String TAG = "TROCA";
+    private static final int LADO_FOTO_DP = 80;
 
-    static final int REQUEST_ENABLE_BT = 1;
-
-    protected static final UUID uuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
-
-    private BluetoothAdapter bluetoothAdapter = BluetoothAdapter.getDefaultAdapter();
-    private BluetoothDevice device;
-    private BluetoothSocket socket;
+    private final Handler ui = new Handler(Looper.getMainLooper());
     private ConnectedThread connectedThread;
-    private static final String TAG = "TROCA_POKEMON";
 
-    // Defines several constants used when transmitting messages between the
-    // service and the UI.
-    private interface MessageConstants {
-        public static final int MESSAGE_READ = 0;
-        public static final int MESSAGE_WRITE = 1;
-        public static final int MESSAGE_TOAST = 2;
-    }
-    private final Handler handler = new Handler(new Handler.Callback() {
-        @Override
-        public boolean handleMessage(Message msg) {
-            switch (msg.what) {
-                case MessageConstants.MESSAGE_WRITE:
-                    byte[] writeBuf = (byte[]) msg.obj;
-                    // construct a string from the buffer
-                    String writeMessage = new String(writeBuf);
-                    return true;
-                case MessageConstants.MESSAGE_READ:
-                    byte[] readBuf = (byte[]) msg.obj;
-                    // construct a string from the valid bytes in the buffer
-                    String readMessage = new String(readBuf, 0, msg.arg1);
-                    Toast.makeText(MyApp.getAppContext(), readMessage,
-                            Toast.LENGTH_LONG).show();
-                    processMessage(readMessage);
-                    return true;
-                case MessageConstants.MESSAGE_TOAST:
-                    Toast.makeText(MyApp.getAppContext(), msg.getData().toString(),
-                            Toast.LENGTH_SHORT).show();
-                    break;
-            }
+    private final List<Animal> minhasEspecies = new ArrayList<>();
+    private AdapterTrocaPokemonsList adapterEspecies;
 
-            return false;
-        }
-    });
-
-    private ListView listView;
-
-    private Pokemon ofertado = null;
-    private Pokemon recebido = null;
-    private boolean eu_aceitei = false;
-    private boolean outro_aceitou = false;
+    private String meuId;
+    private String idParceiro;
+    private Animal ofertado;
+    private Animal recebido;
+    private boolean euAceitei = false;
+    private boolean outroAceitou = false;
+    private boolean trocaConcluida = false;
 
     private Button aceitar;
     private Button rejeitar;
-    private ImageView euAceitei;
-    private ImageView outroAceitou;
-
-
-    private AdapterTrocaPokemonsList adapterPokedex;
+    private ImageView imgEuAceitei;
+    private ImageView imgOutroAceitou;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_troca_lista_pokemons);
 
-        //obtem referências das views
+        aceitar = (Button) findViewById(R.id.botaoAceitar);
+        rejeitar = (Button) findViewById(R.id.botaoRejeitar);
+        imgEuAceitei = (ImageView) findViewById(R.id.euAceitei);
+        imgOutroAceitou = (ImageView) findViewById(R.id.outroAceitou);
+        rejeitar.setEnabled(false);
 
-        try {
-            //Prepara a listview customizada da pokedex
-            pokemons = ControladoraFachadaSingleton.getInstance().getPokemons();
-            listView = (ListView) findViewById(R.id.listaTrocaPokemons);
+        minhasEspecies.addAll(ControladoraFachadaSingleton.getInstance().getAnimaisCapturados());
+        adapterEspecies = new AdapterTrocaPokemonsList(minhasEspecies, this);
+        ListView listView = (ListView) findViewById(R.id.listaTrocaPokemons);
+        listView.setAdapter(adapterEspecies);
+        listView.setOnItemClickListener(this);
 
-            adapterPokedex = new AdapterTrocaPokemonsList(pokemons, this);
-            listView.setAdapter(adapterPokedex);
-            listView.setOnItemClickListener(this);
-
-            aceitar  = (Button) findViewById(R.id.botaoAceitar);
-            rejeitar = (Button) findViewById(R.id.botaoRejeitar);
-            euAceitei = (ImageView) findViewById(R.id.euAceitei);
-            outroAceitou = (ImageView) findViewById(R.id.outroAceitou);
-            //rejeitar.setEnabled(false);
-
-
-        }catch (Exception e){
-            Log.e("POKEDEX", "ERRO: " + e.getMessage());
+        if (minhasEspecies.isEmpty()) {
+            Toast.makeText(this, "Seu Diário ainda não tem espécies para oferecer.", Toast.LENGTH_LONG).show();
         }
 
-        if (!bluetoothAdapter.isEnabled()) {
-            Intent enableBtIntent = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
-            startActivityForResult(enableBtIntent, REQUEST_ENABLE_BT);
+        BluetoothSocket socket = MyApp.getBluetoothSocket();
+        if (socket == null) {
+            Toast.makeText(this, "A conexão com o outro jogador foi perdida.", Toast.LENGTH_LONG).show();
+            finish();
+            return;
         }
+        connectedThread = new ConnectedThread(socket);
+        connectedThread.start();
 
-        socket = MyApp.getBluetoothSocket();
+        identificarJogador();
+    }
 
-        if(socket != null) {
-            Log.e("TROCA", "Socket encontrado");
-            connectedThread = new ConnectedThread(socket);
-            connectedThread.start();
+    // Busca o id do jogador no servidor (o mesmo usado nas catalogações) e se apresenta ao outro
+    private void identificarJogador() {
+        PerfilUsuario perfil = ControladoraFachadaSingleton.getInstance().getPerfilUsuario();
+        if (perfil != null && perfil.getId() != null) {
+            meuId = perfil.getId();
+            enviar("OLA " + meuId);
+            return;
         }
+        RetrofitClient.getApi().getMeuPerfil().enqueue(new Callback<PerfilUsuario>() {
+            @Override
+            public void onResponse(Call<PerfilUsuario> call, Response<PerfilUsuario> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ControladoraFachadaSingleton.getInstance().setPerfilUsuario(response.body());
+                    meuId = response.body().getId();
+                    enviar("OLA " + meuId);
+                } else {
+                    avisar("Não foi possível identificar seu perfil no servidor.");
+                }
+            }
+
+            @Override
+            public void onFailure(Call<PerfilUsuario> call, Throwable t) {
+                avisar("Sem conexão: a troca precisa de internet para registrar a espécie.");
+            }
+        });
     }
 
     @Override
     public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-        try {
+        ofertado = minhasEspecies.get(position);
+        mostrarFoto(R.id.meu_pokemon_selecionado, ofertado);
+        adapterEspecies.setSelected(position);
+        adapterEspecies.notifyDataSetChanged();
 
-            //Click em um item da listView customizada
-            ofertado = (Pokemon) parent.getAdapter().getItem(position);
-
-            ImageView pokemon_selecionado = (ImageView) findViewById(R.id.meu_pokemon_selecionado);
-            pokemon_selecionado.setImageResource(ofertado.getIcone());
-            adapterPokedex.setSelected(position);
-
-            byte[] msg = ("CHANGE " + Integer.toString(ofertado.getNumero())).getBytes();
-            connectedThread.write(msg);
-
-            rejeitarTroca(false);
-
-        }catch (Exception e){
-            Log.e("POKEDEX", "ERRO no click: " + e.getMessage());
-        }
-
+        enviar("OFERTA " + ofertado.getId());
+        desfazerAceites(false);
     }
 
-    public void aceitarTroca(View v){
-        aceitarTroca();
-    }
-
-    public void aceitarTroca(){
-        if(ofertado == null) {
-            Context context = getApplicationContext();
-            CharSequence text = "Você não fazer uma troca sem ofertar algum Pokémon! Ofereça algum Pokémon da sua coleção.";
-            int duration = Toast.LENGTH_SHORT;
-
-            Toast toast = Toast.makeText(context, text, duration);
-            toast.show();
+    public void aceitarTroca(View v) {
+        if (ofertado == null) {
+            avisar("Escolha uma espécie do seu Diário para oferecer.");
             return;
         }
-        if(recebido == null) {
-            Context context = getApplicationContext();
-            CharSequence text = "Você não fazer uma troca sem receber algum Pokémon! Espere o outro treinador fazer a oferta dele.";
-            int duration = Toast.LENGTH_SHORT;
-
-            Toast toast = Toast.makeText(context, text, duration);
-            toast.show();
+        if (recebido == null) {
+            avisar("Espere o outro jogador oferecer uma espécie.");
+            return;
+        }
+        if (idParceiro == null) {
+            avisar("Aguardando a identificação do outro jogador...");
             return;
         }
 
-        eu_aceitei = true;
+        euAceitei = true;
         aceitar.setEnabled(false);
         rejeitar.setEnabled(true);
-        adapterPokedex.setAreAllEnabled(false);
-        euAceitei.setImageResource(android.R.drawable.checkbox_on_background);
+        adapterEspecies.setAreAllEnabled(false);
+        imgEuAceitei.setImageResource(android.R.drawable.checkbox_on_background);
+        enviar("ACEITO");
 
-        byte[] msg = "ACCEPT".getBytes();
-        connectedThread.write(msg);
-
-        if(outro_aceitou) {
-            fazTroca();
-        }
+        if (outroAceitou) concluirTroca();
     }
 
-    public void rejeitarTroca(View v){
-        rejeitarTroca(true);
+    public void rejeitarTroca(View v) {
+        desfazerAceites(true);
     }
 
-    public void rejeitarTroca(boolean sendMsg){
-        eu_aceitei = false;
-        outro_aceitou = false;
+    private void desfazerAceites(boolean avisarOutro) {
+        euAceitei = false;
+        outroAceitou = false;
         aceitar.setEnabled(true);
         rejeitar.setEnabled(false);
-        euAceitei.setImageResource(android.R.drawable.checkbox_off_background);
-        outroAceitou.setImageResource(android.R.drawable.checkbox_off_background);
-        adapterPokedex.setAreAllEnabled(true);
-        adapterPokedex.notifyDataSetChanged();
-
-        if(sendMsg) {
-            byte[] msg = "REJECT".getBytes();
-            connectedThread.write(msg);
-        }
+        imgEuAceitei.setImageResource(android.R.drawable.checkbox_off_background);
+        imgOutroAceitou.setImageResource(android.R.drawable.checkbox_off_background);
+        adapterEspecies.setAreAllEnabled(true);
+        adapterEspecies.notifyDataSetChanged();
+        if (avisarOutro) enviar("RECUSO");
     }
 
-    public void fazTroca(){
-        if(eu_aceitei && outro_aceitou){
-            Toast.makeText(this, "O outro aceitou!", Toast.LENGTH_LONG);
+    // Os dois aceitaram: registra no servidor a espécie RECEBIDA (a oferecida continua no Diário)
+    private void concluirTroca() {
+        if (trocaConcluida) return;
+        if (!RedeUtil.temInternet(this)) {
+            avisar("Sem conexão: conecte-se para concluir a troca.");
+            desfazerAceites(true);
+            return;
+        }
+        trocaConcluida = true;
+        aceitar.setEnabled(false);
+        rejeitar.setEnabled(false);
 
+        Location local = ultimaLocalizacao();
+        ControladoraFachadaSingleton.getInstance().registrarTroca(recebido, idParceiro,
+                local != null ? local.getLatitude() : 0, local != null ? local.getLongitude() : 0,
+                new ControladoraFachadaSingleton.AoRegistrarTroca() {
+                    @Override
+                    public void sucesso() {
+                        avisar("Troca concluída! " + recebido.getNomePopular() + " entrou no seu Diário.");
+                        finish();
+                    }
+
+                    @Override
+                    public void falha(String motivo) {
+                        trocaConcluida = false;
+                        avisar("A troca não foi registrada: " + motivo);
+                        desfazerAceites(true);
+                    }
+                });
+    }
+
+    private Location ultimaLocalizacao() {
+        try {
             LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-            Criteria criteria = new Criteria();
-
-            PackageManager packageManager = getPackageManager();
-            boolean hasGPS = packageManager.hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS);
-
-            if (hasGPS) {
-                criteria.setAccuracy(Criteria.ACCURACY_FINE);
-                Log.i("LOCATION", "usando GPS");
-            } else {
-                criteria.setAccuracy(Criteria.ACCURACY_COARSE);
-                Log.i("LOCATION", "usando WI-FI ou dados");
-            }
-
-            String provider = lm.getBestProvider(criteria, true);
-
-            if (provider == null) {
-                Log.e("TROCA", "Nenhum provedor encontrado");
-
-                Context context = getApplicationContext();
-                CharSequence text = "Não pudemos obter sua posição geográfica. Tente novamente.";
-                int duration = Toast.LENGTH_SHORT;
-
-                Toast toast = Toast.makeText(context, text, duration);
-                toast.show();
-                return;
-            } else {
-                Log.i("TROCA", "Esta sendo utilizado o provedor " + provider);
-
-            }
-
-            double lat = lm.getLastKnownLocation(provider).getLatitude();
-            double lon = lm.getLastKnownLocation(provider).getLongitude();
-            Aparecimento ap = new Aparecimento();
-            ap.setLatitude(lat); ap.setLongitude(lon);
-            ap.setPokemon(recebido);
-            ControladoraFachadaSingleton.getInstance().getUsuario().capturar(ap);
-
-            PokemonCapturado paraEditar = null;
-            for (PokemonCapturado capt: ControladoraFachadaSingleton.getInstance().getUsuario().getPokemons().get(ofertado) ) {
-                if(capt.getEstaBloqueado() == 0) {
-                    capt.setEstaBloqueado(1);
-                    paraEditar = capt;
-                    break;
-                }
-            }
-
-            if(paraEditar != null) {
-                ContentValues valores = new ContentValues();
-                valores.put("estaBloqueado", 1);
-                String where = "login = '" + ControladoraFachadaSingleton.getInstance().getUsuario().getLogin() + "' AND " +
-                        "idPokemon = " + String.valueOf(ofertado.getNumero()) + " AND " +
-                        "dtCaptura = '" + paraEditar.getDtCaptura() + "'";
-                BancoDadosSingleton.getInstance().atualizar("pokemonusuario", valores, where);
-
-                Log.d("TROCA", "Removendo");
-            }
-
-
-
-            Context context = getApplicationContext();
-            CharSequence text = "Troca realizada com sucesso!";
-            int duration = Toast.LENGTH_SHORT;
-
-            Toast toast = Toast.makeText(context, text, duration);
-            toast.show();
-            finish();
-        }
-        else{
-            rejeitarTroca(false);
+            Location gps = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+            return gps != null ? gps : lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+        } catch (SecurityException | IllegalArgumentException e) {
+            return null; // sem permissão ou sem provedor: a troca não depende do local
         }
     }
 
-    public void clickVoltar(View v){
+    private void processarMensagem(String msg) {
+        Log.d(TAG, "Recebido: " + msg);
+        String[] partes = msg.trim().split(" ", 2);
+
+        switch (partes[0]) {
+            case "OLA":
+                if (partes.length > 1) idParceiro = partes[1].trim();
+                break;
+
+            case "OFERTA":
+                if (partes.length < 2) return;
+                recebido = especiePorId(Integer.parseInt(partes[1].trim()));
+                mostrarFoto(R.id.outro_pokemon_selecionado, recebido);
+                if (ControladoraFachadaSingleton.getInstance().isAnimalCapturado(recebido.getId())) {
+                    avisar("O outro jogador ofereceu " + recebido.getNomePopular() + ", que você já tem no Diário.");
+                } else {
+                    avisar("O outro jogador ofereceu " + recebido.getNomePopular() + ".");
+                }
+                desfazerAceites(false);
+                break;
+
+            case "ACEITO":
+                outroAceitou = true;
+                imgOutroAceitou.setImageResource(android.R.drawable.checkbox_on_background);
+                if (euAceitei) concluirTroca();
+                break;
+
+            case "RECUSO":
+                desfazerAceites(false);
+                break;
+        }
+    }
+
+    // Espécie recebida pelo id, a partir das espécies guardadas no aparelho
+    private Animal especiePorId(int idAnimal) {
+        for (Animal a : DadosDoJogo.getInstance().getAnimais()) {
+            if (a.getId() == idAnimal) return a;
+        }
+        Animal desconhecido = new Animal();
+        desconhecido.setId(idAnimal);
+        desconhecido.setNomePopular("Espécie #" + idAnimal);
+        return desconhecido;
+    }
+
+    private void mostrarFoto(int idImagem, Animal especie) {
+        ImageView img = (ImageView) findViewById(idImagem);
+        img.setImageDrawable(null);
+        int lado = (int) ViewUnitsUtil.convertDpToPixel(LADO_FOTO_DP);
+        ImagemRemotaUtil.carregarImagem(img, especie.getFotoUrl(), lado, null);
+    }
+
+    private void avisar(String texto) {
+        Toast.makeText(MyApp.getAppContext(), texto, Toast.LENGTH_LONG).show();
+    }
+
+    private void enviar(String mensagem) {
+        if (connectedThread != null) connectedThread.escrever(mensagem);
+    }
+
+    public void clickVoltar(View v) {
         finish();
     }
 
+    @Override
+    protected void onDestroy() {
+        if (connectedThread != null) connectedThread.cancelar();
+        MyApp.setBluetoothSocket(null);
+        super.onDestroy();
+    }
 
+    // Lê e escreve mensagens de texto, uma por linha, no socket Bluetooth
     private class ConnectedThread extends Thread {
-        private final BluetoothSocket mmSocket;
-        private final InputStream mmInStream;
-        private final OutputStream mmOutStream;
-        private byte[] mmBuffer; // mmBuffer store for the stream
+        private final BluetoothSocket socket;
+        private BufferedReader entrada;
+        private OutputStream saida;
 
-        public ConnectedThread(BluetoothSocket socket) {
-            mmSocket = socket;
-            InputStream tmpIn = null;
-            OutputStream tmpOut = null;
-
-            // Get the input and output streams; using temp objects because
-            // member streams are final.
+        ConnectedThread(BluetoothSocket socket) {
+            this.socket = socket;
             try {
-                tmpIn = socket.getInputStream();
+                entrada = new BufferedReader(new InputStreamReader(socket.getInputStream(), Charset.forName("UTF-8")));
+                saida = socket.getOutputStream();
             } catch (IOException e) {
-                Log.e(TAG, "Error occurred when creating input stream", e);
+                Log.e(TAG, "Erro ao abrir a conexão", e);
             }
-            try {
-                tmpOut = socket.getOutputStream();
-            } catch (IOException e) {
-                Log.e(TAG, "Error occurred when creating output stream", e);
-            }
-
-            mmInStream = tmpIn;
-            mmOutStream = tmpOut;
         }
 
         public void run() {
-            mmBuffer = new byte[1024];
-            int numBytes; // bytes returned from read()
-
-            Log.e("TROCA", "Running Connection");
-
-            // Keep listening to the InputStream until an exception occurs.
-            while (true) {
-                try {
-                    // Read from the InputStream.
-                    numBytes = mmInStream.read(mmBuffer);
-                    // Send the obtained bytes to the UI activity.
-                    Message readMsg = handler.obtainMessage(
-                            MessageConstants.MESSAGE_READ, numBytes, -1,
-                            mmBuffer);
-                    readMsg.sendToTarget();
-                    Log.e("TROCA", "Recebendo: " + mmBuffer.toString());
-                } catch (IOException e) {
-                    Log.d(TAG, "Input stream was disconnected", e);
-                    break;
+            if (entrada == null) return;
+            try {
+                String linha;
+                while ((linha = entrada.readLine()) != null) {
+                    final String mensagem = linha;
+                    ui.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!isFinishing()) processarMensagem(mensagem);
+                        }
+                    });
                 }
-            }
-        }
-
-        // Call this from the main activity to send data to the remote device.
-        public void write(byte[] bytes) {
-            try {
-                mmOutStream.write(bytes);
-
-                Log.e("TROCA", "Enviando: " + bytes.toString());
-                // Share the sent message with the UI activity.
-                Message writtenMsg = handler.obtainMessage(
-                        MessageConstants.MESSAGE_WRITE, -1, -1, mmBuffer);
-                writtenMsg.sendToTarget();
-
             } catch (IOException e) {
-                Log.e(TAG, "Error occurred when sending data", e);
-
-                // Send a failure message back to the activity.
-                Message writeErrorMsg =
-                        handler.obtainMessage(MessageConstants.MESSAGE_TOAST);
-                Bundle bundle = new Bundle();
-                bundle.putString("toast",
-                        "Couldn't send data to the other device");
-                writeErrorMsg.setData(bundle);
-                handler.sendMessage(writeErrorMsg);
+                Log.d(TAG, "Conexão encerrada: " + e.getMessage());
             }
+            ui.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (!isFinishing() && !trocaConcluida) {
+                        avisar("A conexão com o outro jogador foi encerrada.");
+                        finish();
+                    }
+                }
+            });
         }
 
-        // Call this method from the main activity to shut down the connection.
-        public void cancel() {
+        // Escrita fora da UI thread (o socket pode bloquear)
+        void escrever(final String mensagem) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        synchronized (ConnectedThread.this) {
+                            if (saida == null) return;
+                            saida.write((mensagem + "\n").getBytes(Charset.forName("UTF-8")));
+                            saida.flush();
+                        }
+                        Log.d(TAG, "Enviado: " + mensagem);
+                    } catch (IOException e) {
+                        Log.e(TAG, "Erro ao enviar: " + mensagem, e);
+                    }
+                }
+            }).start();
+        }
+
+        void cancelar() {
             try {
-                mmSocket.close();
+                socket.close();
             } catch (IOException e) {
-                Log.e(TAG, "Could not close the connect socket", e);
+                Log.e(TAG, "Erro ao fechar a conexão", e);
             }
-        }
-
-    }
-
-    public void processMessage(String msg){
-        String[] flags = msg.split(" ");
-
-        switch(flags[0]){
-            case "CHANGE":
-
-                Integer position = Integer.parseInt(flags[1]) - 1;
-
-                recebido = (Pokemon) pokemons.get(position);
-
-                ImageView pokemon_selecionado = (ImageView) findViewById(R.id.outro_pokemon_selecionado);
-                pokemon_selecionado.setImageResource(recebido.getIcone());
-
-                rejeitarTroca(false);
-
-                break;
-
-            case "ACCEPT":
-                outro_aceitou = true;
-                outroAceitou.setImageResource(android.R.drawable.checkbox_on_background);
-
-                if(eu_aceitei && outro_aceitou)
-                    fazTroca();
-
-                break;
-
-            case "REJECT":
-                rejeitarTroca(false);
-                break;
         }
     }
-
 }

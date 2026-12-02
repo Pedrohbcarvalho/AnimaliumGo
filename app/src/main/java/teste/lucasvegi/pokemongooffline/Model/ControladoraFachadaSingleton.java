@@ -30,6 +30,7 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -58,12 +59,11 @@ public final class ControladoraFachadaSingleton {
     private List<Ovo> ovos = new ArrayList<>();
     private PerfilUsuario perfilUsuario; // perfil vindo da nuvem (GET /api/usuarios/me)
 
-    // Todos os animais cadastrados (GET /api/animais, carregado na Splash). Usado pelo sorteio do ovo.
-    private volatile List<Animal> todosAnimais = new ArrayList<>();
-
-    // Espécies que o usuário já obteve (GET /api/capturas/me). Decide o rótulo "novo"/"conhecido"
-    // da captura. Carregado na thread de sorteio ANTES do 1º spawn (ver sorteiaAparecimentosAnimais).
-    private final Set<Integer> idsAnimaisCapturados = Collections.synchronizedSet(new HashSet<Integer>());
+    // Espécies que o usuário já obteve (GET /api/capturas/me), idAnimal -> Animal. Decide o rótulo
+    // "novo"/"conhecido" da captura e alimenta a busca do VGI (que funciona offline na mesma sessão).
+    // Carregado na thread de sorteio ANTES do 1º spawn (ver sorteiaAparecimentosAnimais) e
+    // atualizado a cada captura/choco confirmado pelo servidor.
+    private final Map<Integer, Animal> animaisCapturados = Collections.synchronizedMap(new LinkedHashMap<Integer, Animal>());
     private volatile boolean capturasCarregadas = false;
 
 
@@ -559,16 +559,12 @@ public final class ControladoraFachadaSingleton {
         }
     }
 
-    public void setTodosAnimais(List<Animal> animais) {
-        this.todosAnimais = animais != null ? animais : new ArrayList<Animal>();
-        Log.d("SORTEIO_OVO", "Animais disponíveis para ovos: " + this.todosAnimais.size());
-    }
-
     // REGRA TEMPORÁRIA (2026-11): qualquer animal cadastrado pode sair do ovo, em sorteio
     // uniforme. Será substituída por uma regra própria (ex.: região do jogador/raridade).
-    // Retorna null se a lista de animais ainda não foi carregada (ex.: app aberto sem internet).
+    // Usa as espécies guardadas no aparelho (DadosDoJogo), então funciona sem internet.
+    // Retorna null se ainda não há nenhuma espécie guardada (1ª abertura sem internet).
     public Animal sortearAnimalDoOvo() {
-        List<Animal> animais = todosAnimais;
+        List<Animal> animais = DadosDoJogo.getInstance().getAnimais();
         if (animais.isEmpty()) {
             Log.w("SORTEIO_OVO", "Lista de animais vazia: o ovo espera para chocar");
             return null;
@@ -595,7 +591,7 @@ public final class ControladoraFachadaSingleton {
             @Override
             public void onResponse(retrofit2.Call<com.google.gson.JsonObject> call, retrofit2.Response<com.google.gson.JsonObject> response) {
                 if (response.isSuccessful()) {
-                    idsAnimaisCapturados.add(animal.getId());
+                    animaisCapturados.put(animal.getId(), animal);
                     Log.d("OVO", "Ovo " + idOvo + " chocou " + animal.getNomePopular() + " (registrado no servidor)");
                 } else {
                     Log.e("OVO", "Erro ao registrar " + animal.getNomePopular() + " chocado: " + response.code());
@@ -715,51 +711,47 @@ public final class ControladoraFachadaSingleton {
         }
     }
 
-    // Spawn de animais reais: o sorteio (habitat + VGI + hábito/horário) é feito no backend
-    // (logs "[SPAWN]" no servidor explicam quem foi puxado/rejeitado e por quê); aqui o app só
-    // espalha os animais recebidos dentro da caixa ao redor do jogador.
+    // Spawn de animais reais: o sorteio (habitat + VGI + hábito/horário + eventos) é feito no
+    // próprio aparelho por SorteioDeAparicoes, com os dados guardados pelo DadosDoJogo. Os logs
+    // da tag SPAWN_LOCAL explicam quem foi puxado/rejeitado e por quê. Aqui o app só espalha os
+    // animais sorteados dentro da caixa ao redor do jogador.
+    // A catalogação continua sendo validada no servidor (registrarCapturaAnimal).
     // SÍNCRONO: rode fora da UI thread (é chamado pela thread de sorteio do MapActivity).
     public void sorteiaAparecimentosAnimais(double latitude, double longitude,
                                            double latMin, double latMax, double lngMin, double lngMax) {
         // Garante o rótulo "novo"/"conhecido" correto antes do 1º animal aparecer no mapa
         carregarCapturasSeNecessario();
 
-        Log.d("SPAWN_ANIMAIS", "Pedindo spawn em " + latitude + ", " + longitude
-                + " | caixa lat[" + latMin + ", " + latMax + "] lng[" + lngMin + ", " + lngMax + "]");
-        try {
-            retrofit2.Response<List<Animal>> response =
-                    RetrofitClient.getApi().getSpawnAnimais(latitude, longitude, 10).execute();
-
-            if (!response.isSuccessful() || response.body() == null) {
-                Log.e("SPAWN_ANIMAIS", "Erro na resposta: HTTP " + response.code() + " (mantidos os animais anteriores)");
-                return;
-            }
-
-            List<Animal> animais = response.body();
-            if (animais.isEmpty()) {
-                Log.w("SPAWN_ANIMAIS", "Lista vazia: nenhum animal para esta região/horário. "
-                        + "Veja os logs [SPAWN] do backend para o motivo de cada rejeição.");
-            }
-
-            Aparecimento[] novos = new Aparecimento[animais.size()];
-            for (int i = 0; i < animais.size(); i++) {
-                Animal a = animais.get(i);
-                Aparecimento ap = new Aparecimento();
-                ap.setAnimal(a);
-                ap.setLatitude(RandomUtil.randomDoubleInRange(latMin, latMax));
-                ap.setLongitude(RandomUtil.randomDoubleInRange(lngMin, lngMax));
-                novos[i] = ap;
-
-                boolean temFoto = a.getFotoUrl() != null && !a.getFotoUrl().isEmpty();
-                Log.d("SPAWN_ANIMAIS", "Puxado do backend: " + a.getNomePopular() + " (id " + a.getId()
-                        + ", hábito " + a.getHabito() + ") -> posição " + ap.getLatitude() + ", " + ap.getLongitude()
-                        + (temFoto ? "" : " | SEM FOTO: usará o marcador padrão"));
-            }
-            aparecimentos = novos;
-            Log.d("SPAWN_ANIMAIS", "Total no mapa: " + novos.length + " animal(is)");
-        } catch (java.io.IOException e) {
-            Log.e("SPAWN_ANIMAIS", "Falha de conexão: " + e.getMessage() + " (mantidos os animais anteriores)");
+        DadosDoJogo dados = DadosDoJogo.getInstance();
+        if (!dados.temDados()) {
+            // Instalação nova: o download da abertura do mapa ainda não terminou ou falhou
+            dados.baixarDoServidor();
         }
+        if (!dados.temDados()) {
+            Log.w("SPAWN_LOCAL", "Sem dados guardados nem conexão: mantidos os animais anteriores.");
+            return;
+        }
+
+        List<Animal> animais = SorteioDeAparicoes.sortear(latitude, longitude, 10, System.currentTimeMillis(),
+                dados.getAnimais(), dados.getEventos(), dados.getRelatosAprovados(),
+                msg -> Log.d("SPAWN_LOCAL", msg));
+
+        Aparecimento[] novos = new Aparecimento[animais.size()];
+        for (int i = 0; i < animais.size(); i++) {
+            Animal a = animais.get(i);
+            Aparecimento ap = new Aparecimento();
+            ap.setAnimal(a);
+            ap.setLatitude(RandomUtil.randomDoubleInRange(latMin, latMax));
+            ap.setLongitude(RandomUtil.randomDoubleInRange(lngMin, lngMax));
+            novos[i] = ap;
+
+            boolean temFoto = a.getFotoUrl() != null && !a.getFotoUrl().isEmpty();
+            Log.d("SPAWN_LOCAL", "Posição: " + a.getNomePopular() + " (id " + a.getId()
+                    + ") -> " + ap.getLatitude() + ", " + ap.getLongitude()
+                    + (temFoto ? "" : " | SEM FOTO: usará o marcador padrão"));
+        }
+        aparecimentos = novos;
+        Log.d("SPAWN_LOCAL", "Total no mapa: " + novos.length + " animal(is) na área de ±300 m");
     }
 
     // GET /api/capturas/me síncrono, só enquanto ainda não carregou com sucesso
@@ -779,9 +771,9 @@ public final class ControladoraFachadaSingleton {
 
     // Substitui o conjunto pela lista completa vinda do servidor (Diário ou carga inicial)
     public void setIdsAnimaisCapturados(List<Animal> capturados) {
-        synchronized (idsAnimaisCapturados) {
-            idsAnimaisCapturados.clear();
-            for (Animal a : capturados) idsAnimaisCapturados.add(a.getId());
+        synchronized (animaisCapturados) {
+            animaisCapturados.clear();
+            for (Animal a : capturados) animaisCapturados.put(a.getId(), a);
         }
         capturasCarregadas = true;
         Log.d("CAPTURAS", "Espécies já obtidas: " + capturados.size());
@@ -792,7 +784,14 @@ public final class ControladoraFachadaSingleton {
     }
 
     public boolean isAnimalCapturado(int idAnimal) {
-        return idsAnimaisCapturados.contains(idAnimal);
+        return animaisCapturados.containsKey(idAnimal);
+    }
+
+    // Cópia das espécies já obtidas (para a busca do VGI). Vazia se ainda não carregou.
+    public List<Animal> getAnimaisCapturados() {
+        synchronized (animaisCapturados) {
+            return new ArrayList<>(animaisCapturados.values());
+        }
     }
 
     // POST /api/capturas da captura feita no mapa. O servidor valida a área, grava e devolve o
@@ -809,14 +808,16 @@ public final class ControladoraFachadaSingleton {
             public void onResponse(retrofit2.Call<com.google.gson.JsonObject> call, retrofit2.Response<com.google.gson.JsonObject> response) {
                 com.google.gson.JsonObject resposta = response.body();
                 if (response.isSuccessful() && resposta != null) {
-                    idsAnimaisCapturados.add(animal.getId());
+                    animaisCapturados.put(animal.getId(), animal);
                     if (resposta.has("progresso") && resposta.get("progresso").isJsonObject()) {
                         com.google.gson.JsonObject p = resposta.getAsJsonObject("progresso");
                         salvarProgressoLocal(p.get("xp").getAsInt(), p.get("nivel").getAsInt());
                     }
-                    Log.d("CAPTURAS", animal.getNomePopular() + " registrado no servidor");
+                    Log.d("CATALOGACAO", "Servidor ACEITOU " + animal.getNomePopular()
+                            + " | " + descreverProgresso(resposta));
                 } else {
-                    Log.e("CAPTURAS", "Servidor recusou a captura de " + animal.getNomePopular() + ": HTTP " + response.code());
+                    Log.e("CATALOGACAO", "Servidor RECUSOU " + animal.getNomePopular()
+                            + " (HTTP " + response.code() + "): " + motivoDoErro(response));
                     Toast.makeText(MyApp.getAppContext(), "Não foi possível registrar a captura de "
                             + animal.getNomePopular() + " no servidor.", Toast.LENGTH_LONG).show();
                 }
@@ -824,11 +825,36 @@ public final class ControladoraFachadaSingleton {
 
             @Override
             public void onFailure(retrofit2.Call<com.google.gson.JsonObject> call, Throwable t) {
-                Log.e("CAPTURAS", "Falha ao registrar a captura de " + animal.getNomePopular() + ": " + t.getMessage());
+                Log.e("CATALOGACAO", "Sem resposta do servidor para " + animal.getNomePopular()
+                        + ": " + t.getMessage() + " (catalogação não registrada)");
                 Toast.makeText(MyApp.getAppContext(), "Sem conexão: a captura de "
                         + animal.getNomePopular() + " não foi registrada.", Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    // "XP 1240, nível 2" a partir do progresso devolvido pelo POST /api/capturas
+    private static String descreverProgresso(com.google.gson.JsonObject resposta) {
+        if (resposta.has("progresso") && resposta.get("progresso").isJsonObject()) {
+            com.google.gson.JsonObject p = resposta.getAsJsonObject("progresso");
+            return "XP " + p.get("xp").getAsInt() + ", nível " + p.get("nivel").getAsInt();
+        }
+        return "sem progresso na resposta";
+    }
+
+    // Motivo da recusa enviado pela API ({"error", "details"}), ex.: "Localização fora da área
+    // de ocorrência deste animal." ou "Este animal não está ativo neste horário."
+    private static String motivoDoErro(retrofit2.Response<?> response) {
+        try {
+            okhttp3.ResponseBody corpo = response.errorBody();
+            if (corpo == null) return "sem detalhes";
+            com.google.gson.JsonObject erro = new com.google.gson.JsonParser().parse(corpo.string()).getAsJsonObject();
+            if (erro.has("details")) return erro.get("details").getAsString();
+            if (erro.has("error")) return erro.get("error").getAsString();
+            return erro.toString();
+        } catch (Exception e) {
+            return "sem detalhes (" + e.getMessage() + ")";
+        }
     }
 
     // Marca o usuário como o único com sessão aberta e o carrega na memória.
@@ -887,7 +913,7 @@ public final class ControladoraFachadaSingleton {
         perfilUsuario = null;
         ovos.clear();
         aparecimentos = new Aparecimento[0];
-        idsAnimaisCapturados.clear();
+        animaisCapturados.clear();
         capturasCarregadas = false;
 
         TokenManager.limpar(MyApp.getAppContext());
@@ -1000,6 +1026,32 @@ public final class ControladoraFachadaSingleton {
             @Override
             public void onFailure(retrofit2.Call<com.google.gson.JsonObject> call, Throwable t) {
                 Log.e("XP", "Falha ao enviar ação '" + evento + "': " + t.getMessage());
+            }
+        });
+    }
+
+    // Busca o perfil da nuvem e atualiza XP/nível locais. Necessário para refletir XP que o
+    // servidor concede sem ação do app (ex.: +200 quando um relato VGI é aprovado no painel web).
+    // aoAtualizar (opcional) roda na UI thread só se o progresso foi atualizado. Silencioso se offline.
+    public void atualizarProgressoDaNuvem(final Runnable aoAtualizar) {
+        if (getUsuario() == null) return;
+
+        RetrofitClient.getApi().getMeuPerfil().enqueue(new retrofit2.Callback<PerfilUsuario>() {
+            @Override
+            public void onResponse(retrofit2.Call<PerfilUsuario> call, retrofit2.Response<PerfilUsuario> response) {
+                PerfilUsuario perfil = response.body();
+                if (!response.isSuccessful() || perfil == null) {
+                    Log.e("XP", "Erro ao atualizar o perfil: " + response.code());
+                    return;
+                }
+                perfilUsuario = perfil;
+                salvarProgressoLocal(perfil.getXp(), perfil.getNivel());
+                if (aoAtualizar != null) aoAtualizar.run();
+            }
+
+            @Override
+            public void onFailure(retrofit2.Call<PerfilUsuario> call, Throwable t) {
+                Log.w("XP", "Sem conexão para atualizar o perfil: " + t.getMessage());
             }
         });
     }

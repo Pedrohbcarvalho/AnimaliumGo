@@ -47,6 +47,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import teste.lucasvegi.pokemongooffline.Model.Animal;
+import teste.lucasvegi.pokemongooffline.Model.DadosDoJogo;
 import teste.lucasvegi.pokemongooffline.Model.AoCarregarPokestopsListener;
 import teste.lucasvegi.pokemongooffline.Model.Aparecimento;
 import teste.lucasvegi.pokemongooffline.Model.ControladoraFachadaSingleton;
@@ -150,6 +151,18 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
                         inicializarTela();
                     }
                 });
+
+                // Dados do sorteio local: primeiro a versão guardada no aparelho (funciona sem
+                // internet), depois a versão atual do servidor. Logs: tag DADOS_JOGO.
+                if (restaurou) {
+                    try {
+                        DadosDoJogo dados = DadosDoJogo.getInstance();
+                        dados.carregarDoBanco();
+                        dados.baixarDoServidor();
+                    } catch (Exception e) {
+                        Log.e("DADOS_JOGO", "Erro ao preparar os dados do sorteio", e);
+                    }
+                }
             }
         }).start();
     }
@@ -724,8 +737,8 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         double minLong = location.getLongitude() - deltaLong;
         double maxLong = location.getLongitude() + deltaLong;
 
-        //Sorteia os animais reais no backend (síncrono: estamos na thread de sorteio).
-        //O sorteio local de Pokémon (sorteiaAparecimentos) foi desligado. Logs: tag SPAWN_ANIMAIS.
+        //Sorteia os animais reais no próprio aparelho (síncrono: estamos na thread de sorteio).
+        //O sorteio antigo de Pokémon (sorteiaAparecimentos) foi desligado. Logs: tag SPAWN_LOCAL.
         ControladoraFachadaSingleton.getInstance().sorteiaAparecimentosAnimais(
                 location.getLatitude(), location.getLongitude(), minLat, maxLat, minLong, maxLong);
 

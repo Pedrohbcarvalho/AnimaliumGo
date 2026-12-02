@@ -22,13 +22,7 @@ import androidx.core.app.ActivityCompat;
 import teste.lucasvegi.pokemongooffline.Model.ControladoraFachadaSingleton;
 import teste.lucasvegi.pokemongooffline.R;
 
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
-import java.util.List;
 import android.util.Log;
-import teste.lucasvegi.pokemongooffline.Model.RetrofitClient;
-import teste.lucasvegi.pokemongooffline.Model.Animal;
 
 public class SplashActivity extends Activity {
 
@@ -48,22 +42,7 @@ public class SplashActivity extends Activity {
             Places.initialize(getApplicationContext(), "AIzaSyDATgN7KkYfXdALYKaxzvez087PHB6Xtm4");
         }
 
-        RetrofitClient.getApi().getAnimais().enqueue(new Callback<List<Animal>>() {
-            @Override
-            public void onResponse(Call<List<Animal>> call, Response<List<Animal>> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    // Lista usada pelo sorteio do ovo (regra temporária: qualquer animal pode sair)
-                    ControladoraFachadaSingleton.getInstance().setTodosAnimais(response.body());
-                } else {
-                    Log.e("ANIMAIS", "Erro ao carregar a lista de animais: " + response.code());
-                }
-            }
-
-            @Override
-            public void onFailure(Call<List<Animal>> call, Throwable t) {
-                Log.e("ANIMAIS", "Falha ao carregar a lista de animais: " + t.getMessage());
-            }
-        });
+        // A lista de espécies é baixada e guardada pelo DadosDoJogo ao abrir o mapa
 
         configuraViewInicio();
         if (ActivityCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)

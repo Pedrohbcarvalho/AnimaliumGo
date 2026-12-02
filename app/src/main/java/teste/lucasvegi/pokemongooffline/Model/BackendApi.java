@@ -14,12 +14,12 @@ import retrofit2.http.PATCH;
 import retrofit2.http.POST;
 import retrofit2.http.Part;
 import retrofit2.http.Path;
-import retrofit2.http.Query;
 import retrofit2.http.Body;
 
 public interface BackendApi {
 
-    // Retorna uma lista pronta de objetos Animal em Java
+    // Todas as espécies, cada uma com suas zonas de habitat (retangulos). Guardadas no aparelho
+    // pelo DadosDoJogo para o sorteio local.
     @GET("api/animais")
     Call<List<Animal>> getAnimais();
 
@@ -83,11 +83,12 @@ public interface BackendApi {
     @GET("api/eventos/ativos")
     Call<List<Evento>> getEventosAtivos();
 
-    // Sorteio de animais pela localização (habitat + VGI + hábito/horário). quantidade: 1 a 10
-    @GET("api/spawn/animais")
-    Call<List<Animal>> getSpawnAnimais(
-            @Query("latitude") double latitude,
-            @Query("longitude") double longitude,
-            @Query("quantidade") int quantidade
-    );
+    // Todos os eventos (inclusive agendados), com espécies, taxas e zonas. O sorteio local
+    // filtra pela data, então um evento que começa depois de baixado já vale.
+    @GET("api/eventos")
+    Call<List<Evento>> getEventos();
+
+    // Relatos VGI aprovados: só idReport, espécie e coordenadas (sem foto e sem autor)
+    @GET("api/vgi/aprovados")
+    Call<List<RelatoAprovado>> getRelatosAprovados();
 }

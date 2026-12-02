@@ -2,6 +2,7 @@ package teste.lucasvegi.pokemongooffline.Model;
 
 import com.google.gson.annotations.SerializedName;
 import java.io.Serializable;
+import java.util.List;
 
 public class Animal implements Serializable {
 
@@ -51,6 +52,10 @@ public class Animal implements Serializable {
     @SerializedName("foto")
     private String fotoUrl;
 
+    // Zonas de habitat da espécie (GET /api/animais já envia). Usadas pelo sorteio local.
+    @SerializedName("retangulos")
+    private List<Evento.Retangulo> retangulos;
+
     public Animal() {
     }
 
@@ -70,6 +75,9 @@ public class Animal implements Serializable {
     public String getPericulosidade() { return periculosidade; }
     public String getFotoUrl() { return fotoUrl; }
     public Integer getIdAnimalBase() { return idAnimalBase; }
+    public List<Evento.Retangulo> getRetangulos() {
+        return retangulos != null ? retangulos : java.util.Collections.<Evento.Retangulo>emptyList();
+    }
 
 
     public void setId(int id) { this.id = id; }

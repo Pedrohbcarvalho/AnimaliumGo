@@ -48,6 +48,8 @@ import java.util.concurrent.TimeUnit;
 
 import teste.lucasvegi.pokemongooffline.Model.Animal;
 import teste.lucasvegi.pokemongooffline.Model.DadosDoJogo;
+import teste.lucasvegi.pokemongooffline.Util.CaminhadaOvos;
+import teste.lucasvegi.pokemongooffline.Util.RedeUtil;
 import teste.lucasvegi.pokemongooffline.Model.AoCarregarPokestopsListener;
 import teste.lucasvegi.pokemongooffline.Model.Aparecimento;
 import teste.lucasvegi.pokemongooffline.Model.ControladoraFachadaSingleton;
@@ -307,6 +309,9 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
     public void onLocationChanged(Location location) {
         posicaoAtual = location;
 
+        // Distância para chocar os ovos: somada no aparelho, sem requisições (ver CaminhadaOvos)
+        CaminhadaOvos.registrar(this, location);
+
         // Após a recriação, o GPS já está "quente" e a localização pode chegar antes do onMapReady.
         // Sem isso, map.animateCamera() abaixo dá NullPointerException.
         // A posição fica guardada; a próxima atualização (5s) faz o resto com o mapa pronto.
@@ -443,6 +448,13 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
 
                 //TODO: diminuir a distância entre treinador e pokemon
                 if (distanciaPkmn <= distanciaMin) {
+                    // Sem internet o servidor não registraria a catalogação: nem começa o encontro,
+                    // e o animal continua no mapa para tentar de novo com conexão
+                    if (!RedeUtil.temInternet(this)) {
+                        Toast.makeText(this, "Sem conexão. Conecte-se à internet para catalogar este animal.",
+                                Toast.LENGTH_LONG).show();
+                        return true;
+                    }
                     try {
                         //pausa a música
                         mp.pause();

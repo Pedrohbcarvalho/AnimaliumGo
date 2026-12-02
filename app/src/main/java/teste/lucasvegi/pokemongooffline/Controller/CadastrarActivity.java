@@ -3,17 +3,25 @@ package teste.lucasvegi.pokemongooffline.Controller;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
 import android.util.Log;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.RadioGroup;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -24,10 +32,71 @@ import teste.lucasvegi.pokemongooffline.R;
 
 public class CadastrarActivity extends Activity {
 
+    // Mesma regra de senha do site e do backend (todos os itens são obrigatórios)
+    private static final String[] REGRAS_SENHA = {
+            "Pelo menos 8 caracteres",
+            "Letras maiúsculas e minúsculas",
+            "Pelo menos um número (0-9)",
+            "Caractere especial (!@#$%...)"
+    };
+    private static final int COR_REGRA_OK = Color.parseColor("#2E7D32");
+    private static final int COR_REGRA_PENDENTE = Color.parseColor("#5F6B5C");
+
+    private TextView txtRegrasSenha;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_cadastrar);
+
+        txtRegrasSenha = (TextView) findViewById(R.id.txtRegrasSenha);
+        EditText edtSenha = (EditText) findViewById(R.id.edtSenhaCadastro);
+        atualizarRegrasSenha("");
+        edtSenha.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) { }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                atualizarRegrasSenha(s.toString());
+            }
+        });
+    }
+
+    // Retorna quais regras a senha cumpre, na mesma ordem de REGRAS_SENHA
+    private static boolean[] avaliarSenha(String senha) {
+        boolean temMaiuscula = false, temMinuscula = false, temNumero = false, temEspecial = false;
+        for (char c : senha.toCharArray()) {
+            if (c >= 'A' && c <= 'Z') temMaiuscula = true;
+            else if (c >= 'a' && c <= 'z') temMinuscula = true;
+            else if (c >= '0' && c <= '9') temNumero = true;
+            else temEspecial = true;
+        }
+        return new boolean[]{senha.length() >= 8, temMaiuscula && temMinuscula, temNumero, temEspecial};
+    }
+
+    private static boolean senhaValida(String senha) {
+        for (boolean ok : avaliarSenha(senha)) {
+            if (!ok) return false;
+        }
+        return true;
+    }
+
+    // Lista os requisitos com ✓ (verde) quando cumpridos e • (cinza) quando pendentes
+    private void atualizarRegrasSenha(String senha) {
+        boolean[] resultado = avaliarSenha(senha);
+        SpannableStringBuilder texto = new SpannableStringBuilder();
+        for (int i = 0; i < REGRAS_SENHA.length; i++) {
+            int inicio = texto.length();
+            texto.append(resultado[i] ? "✓ " : "• ").append(REGRAS_SENHA[i]);
+            texto.setSpan(new ForegroundColorSpan(resultado[i] ? COR_REGRA_OK : COR_REGRA_PENDENTE),
+                    inicio, texto.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (i < REGRAS_SENHA.length - 1) texto.append("\n");
+        }
+        txtRegrasSenha.setText(texto);
     }
 
     public void clickVoltar(View v){
@@ -70,8 +139,11 @@ public class CadastrarActivity extends Activity {
             } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(user).matches()) {
                 Toast.makeText(this, "Informe um e-mail válido!", Toast.LENGTH_SHORT).show();
                 cadOk = false;
-            } else if (senha.length() < 6 || senha.length() > 45) {
-                Toast.makeText(this, "A senha deve ter entre 6 e 45 caracteres!", Toast.LENGTH_SHORT).show();
+            } else if (!senhaValida(senha)) {
+                Toast.makeText(this, "A senha ainda não cumpre todos os requisitos listados abaixo do campo.", Toast.LENGTH_LONG).show();
+                cadOk = false;
+            } else if (senha.length() > 45) {
+                Toast.makeText(this, "A senha deve ter no máximo 45 caracteres!", Toast.LENGTH_SHORT).show();
                 cadOk = false;
             } else if (confSenha.length() == 0) {
                 Toast.makeText(this, "Informe a confirmação da senha!", Toast.LENGTH_SHORT).show();
@@ -118,7 +190,11 @@ public class CadastrarActivity extends Activity {
                     Toast.makeText(CadastrarActivity.this, "Este e-mail já está cadastrado.", Toast.LENGTH_LONG).show();
                 } else {
                     Log.e("CADASTRO", "Erro no cadastro: " + response.code());
-                    Toast.makeText(CadastrarActivity.this, "Problemas ao cadastrar. Confira os dados e tente novamente.", Toast.LENGTH_LONG).show();
+                    // 400: o backend explica o problema (ex.: requisito de senha faltando)
+                    String msg = response.code() == 400 ? lerMensagemErro(response) : null;
+                    Toast.makeText(CadastrarActivity.this,
+                            msg != null ? msg : "Problemas ao cadastrar. Confira os dados e tente novamente.",
+                            Toast.LENGTH_LONG).show();
                 }
             }
 
@@ -129,5 +205,17 @@ public class CadastrarActivity extends Activity {
                 Toast.makeText(CadastrarActivity.this, "Não foi possível falar com o servidor. Verifique sua internet.", Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    // Lê o campo "error" do corpo de erro da API ({ "error": "..." }); null se não conseguir
+    private static String lerMensagemErro(Response<?> response) {
+        try {
+            if (response.errorBody() == null) return null;
+            JsonObject corpo = JsonParser.parseString(response.errorBody().string()).getAsJsonObject();
+            return corpo.has("error") ? corpo.get("error").getAsString() : null;
+        } catch (Exception e) {
+            Log.e("CADASTRO", "Erro ao ler resposta: " + e.getMessage());
+            return null;
+        }
     }
 }

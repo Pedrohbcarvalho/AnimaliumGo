@@ -128,15 +128,28 @@
             android:imeOptions="actionNext"
             android:singleLine="true"/>
 
+        <!-- Requisitos da senha: atualizados em tempo real pelo CadastrarActivity -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@+id/edtSenhaCadastro"
+            android:layout_alignLeft="@+id/edtSenhaCadastro"
+            android:layout_alignRight="@+id/edtSenhaCadastro"
+            android:layout_marginTop="2dp"
+            android:textSize="12sp"
+            android:lineSpacingExtra="2dp"
+            android:textColor="#5F6B5C"
+            android:id="@+id/txtRegrasSenha"/>
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Confirmação da senha:"
             android:textStyle="bold"
             android:textColor="#000000"
-            android:layout_below="@+id/edtSenhaCadastro"
-            android:layout_alignLeft="@+id/edtSenhaCadastro"
-            android:layout_alignRight="@+id/edtSenhaCadastro"
+            android:layout_below="@+id/txtRegrasSenha"
+            android:layout_alignLeft="@+id/txtRegrasSenha"
+            android:layout_alignRight="@+id/txtRegrasSenha"
             android:layout_marginTop="5dp"
             android:id="@+id/labelConfirmacaoSenhaCadastro"/>
 

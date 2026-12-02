@@ -61,14 +61,18 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Foto herói -->
+            <!-- Foto herói: a altura acompanha a proporção da foto (sem cortar topo/base).
+                 Fotos muito altas ficam limitadas e centralizadas, sem recorte. -->
             <ImageView
                 android:id="@+id/imgFotoAnimal"
                 android:layout_width="match_parent"
-                android:layout_height="260dp"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:minHeight="200dp"
+                android:maxHeight="420dp"
                 android:background="@drawable/fundo_foto_animal"
                 android:contentDescription="Foto do animal"
-                android:scaleType="centerCrop" />
+                android:scaleType="fitCenter" />
 
             <!-- Identificação -->
             <TextView

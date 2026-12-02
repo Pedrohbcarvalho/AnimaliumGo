@@ -1,25 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
     >
 
+    <!-- Tamanho fixo: a imagem de perfil original é muito grande (936x936 px) e, em
+         wrap_content, ocupava a tela inteira. O AdapterTroca define a imagem já reduzida. -->
     <ImageView
         android:id="@+id/troca_userImg"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:scaleType="centerCrop"
-        android:adjustViewBounds="true"
         android:layout_margin="10dp"
         android:layout_alignParentLeft="true"
         android:layout_alignParentTop="true"
-        android:src="@drawable/male_profile"/>
+        android:contentDescription="Jogador próximo"/>
 
     <TextView
         android:id="@+id/troca_deviceName"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="null"
+        android:text=""
         android:textStyle="normal"
         android:textSize="20dp"
         android:textColor="#000000"

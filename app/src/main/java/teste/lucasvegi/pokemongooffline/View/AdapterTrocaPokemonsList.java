@@ -1,7 +1,6 @@
 package teste.lucasvegi.pokemongooffline.View;
 
 import android.app.Activity;
-import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -10,106 +9,65 @@ import android.widget.TextView;
 
 import java.util.List;
 
-import teste.lucasvegi.pokemongooffline.Model.ControladoraFachadaSingleton;
-import teste.lucasvegi.pokemongooffline.Model.Pokemon;
+import teste.lucasvegi.pokemongooffline.Model.Animal;
 import teste.lucasvegi.pokemongooffline.R;
+import teste.lucasvegi.pokemongooffline.Util.ImagemRemotaUtil;
+import teste.lucasvegi.pokemongooffline.Util.ViewUnitsUtil;
 
-/**
- * Created by Lucas on 20/12/2016.
- */
+// Espécies do Diário que o jogador pode oferecer na troca (quem oferece continua com a espécie).
 public class AdapterTrocaPokemonsList extends BaseAdapter {
 
-    private List<Pokemon> pokemons;
-    private Activity act;
+    private static final int LADO_FOTO_DP = 55;
+
+    private final List<Animal> especies;
+    private final Activity act;
     private boolean areAllEnabled = true;
     private int selected = -1;
 
-    public AdapterTrocaPokemonsList(List<Pokemon> pokemons, Activity act) {
-        try {
-            this.pokemons = pokemons;
-            this.act = act;
-
-
-            //carregarBitmapsNoCache();
-        }catch (Exception e){
-            Log.e("POKEDEX", "ERRO: " + e.getMessage());
-        }
+    public AdapterTrocaPokemonsList(List<Animal> especies, Activity act) {
+        this.especies = especies;
+        this.act = act;
     }
 
     @Override
-    public int getCount() {
-        return pokemons.size();
-    }
+    public int getCount() { return especies.size(); }
 
     @Override
-    public Object getItem(int position) {
-        return pokemons.get(position);
-    }
+    public Object getItem(int position) { return especies.get(position); }
 
     @Override
-    public long getItemId(int position) {
-        return pokemons.get(position).getNumero();
-    }
+    public long getItemId(int position) { return especies.get(position).getId(); }
 
     @Override
     public View getView(int position, View convertView, ViewGroup parent) {
-        try {
-            View view = act.getLayoutInflater().inflate(R.layout.lista_pokedex_personalizada_trocas, parent, false);
-            View view2 = act.getLayoutInflater().inflate(R.layout.lista_pokedex_personalizada_null, parent, false);
-            Pokemon pkmn = pokemons.get(position);
+        View view = convertView != null ? convertView
+                : act.getLayoutInflater().inflate(R.layout.lista_pokedex_personalizada_trocas, parent, false);
 
-            Log.i("POKEDEX", "Montando lista pokedex para " + pkmn.getNome());
+        Animal especie = especies.get(position);
 
-            TextView nomePokemon = (TextView)
-                    view.findViewById(R.id.txtNomePokemonPokedex);
-            TextView numeroPossuidos = (TextView)
-                    view.findViewById(R.id.txtNumeroPossuidosPokedex);
-            TextView numeroPokemon = (TextView)
-                    view.findViewById(R.id.txtNumeroPokemonPokedex);
-            ImageView imagem = (ImageView)
-                    view.findViewById(R.id.imagemPokemonPokedex);
+        ((TextView) view.findViewById(R.id.txtNomePokemonPokedex)).setText(especie.getNomePopular());
+        // Quantidade e número não se aplicam às espécies
+        view.findViewById(R.id.txtNumeroPossuidosPokedex).setVisibility(View.GONE);
+        view.findViewById(R.id.txtNumeroPokemonPokedex).setVisibility(View.GONE);
 
-            int numPossuidos = ControladoraFachadaSingleton.getInstance().getUsuario().getQuantidadeCapturas(pkmn,false);
-            //Decide se vai ter informações do pokemon ou não
-            if(numPossuidos > 0) {
-                nomePokemon.setText(pkmn.getNome());
-                numeroPossuidos.setText("Qte: " + String.valueOf(numPossuidos));
+        ImageView foto = (ImageView) view.findViewById(R.id.imagemPokemonPokedex);
+        foto.setImageDrawable(null);
+        int lado = (int) ViewUnitsUtil.convertDpToPixel(LADO_FOTO_DP);
+        ImagemRemotaUtil.carregarImagem(foto, especie.getFotoUrl(), lado, null);
 
-                //ajusta o visual do número acrescendo zeros ao lado
-                if(pkmn.getNumero() < 10)
-                    numeroPokemon.setText("#00"+pkmn.getNumero());
-                else if(pkmn.getNumero() < 100)
-                    numeroPokemon.setText("#0"+pkmn.getNumero());
-                else
-                    numeroPokemon.setText("#" + pkmn.getNumero());
-
-                imagem.setImageResource(pkmn.getIcone());
-            }else {
-                return view2;
-            }
-
-            return view;
-        }catch (Exception e){
-            Log.e("POKEDEX", "ERRO: " + e.getMessage());
-            return null;
-        }
+        view.setAlpha(position == selected ? 0.5f : 1f);
+        return view;
     }
 
     @Override
-    public boolean areAllItemsEnabled() {
-        return areAllEnabled;
-    }
+    public boolean areAllItemsEnabled() { return areAllEnabled; }
 
     @Override
     public boolean isEnabled(int position) {
         return (position != selected) && areAllItemsEnabled();
     }
 
-    public void setAreAllEnabled(boolean areAllEnabled) {
-        this.areAllEnabled = areAllEnabled;
-    }
+    public void setAreAllEnabled(boolean areAllEnabled) { this.areAllEnabled = areAllEnabled; }
 
-    public void setSelected(int selected) {
-        this.selected = selected;
-    }
+    public void setSelected(int selected) { this.selected = selected; }
 }

@@ -36,7 +36,7 @@
             android:layout_marginLeft="10dp"
 
             android:textAppearance="?android:attr/textAppearanceMedium"
-            android:text="Usuários próximos"
+            android:text="Jogadores próximos"
             android:textStyle="normal"
             android:textColor="#FFFFFF" />
 
@@ -46,7 +46,7 @@
     <!-- Lista de usuários disponíveis -->
     <ListView
         android:id="@+id/bluetooth_user_list"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@id/barraVoltarTroca"
         android:layout_above="@id/buscar"
@@ -61,7 +61,7 @@
         android:layout_centerHorizontal="true"
         android:layout_alignParentBottom="true"
 
-        android:text="Buscar usuários"
+        android:text="Buscar jogadores"
         android:textStyle="normal"
         android:textSize="20dp"
         android:textColor="#000000"

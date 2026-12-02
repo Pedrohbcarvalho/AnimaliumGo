@@ -49,9 +49,10 @@ public interface BackendApi {
     @PATCH("api/usuarios/me/progresso")
     Call<JsonObject> atualizarProgresso(@Body JsonObject progresso);
 
-    // Registra uma captura. Body: {"idAnimal": int, "latitude": double, "longitude": double}
-    // e, para animal chocado de ovo, "origem": "ovo" (o backend não checa a área nesse caso).
-    // Resposta: a captura + {"progresso": {"xp", "nivel"}} (sem progresso quando origem = ovo).
+    // Registra uma catalogação. Body: {"idAnimal": int, "latitude": double, "longitude": double}
+    // e, para espécie recebida por troca, "origem": "troca" + "idUsuarioParceiro" (o backend não
+    // checa área nem horário, mas exige que o parceiro tenha a espécie).
+    // Resposta: a captura + {"progresso": {"xp", "nivel"}} (sem progresso quando origem = troca).
     @POST("api/capturas")
     Call<JsonObject> registrarCaptura(@Body JsonObject captura);
 
@@ -71,10 +72,6 @@ public interface BackendApi {
             @Part("longitude") RequestBody longitude
     );
 
-    // Lista os relatos VGI (mais recentes primeiro)
-    @GET("api/vgi")
-    Call<List<ReportVgi>> getRelatosVgi();
-
     // Relatos VGI só do usuário logado (mais recentes primeiro)
     @GET("api/vgi/me")
     Call<List<ReportVgi>> getMeusRelatosVgi();
@@ -87,6 +84,23 @@ public interface BackendApi {
     // filtra pela data, então um evento que começa depois de baixado já vale.
     @GET("api/eventos")
     Call<List<Evento>> getEventos();
+
+    // Ovos do jogador (o servidor guarda os ovos e decide a eclosão)
+    @GET("api/ovos/me")
+    Call<RespostaOvos> getMeusOvos();
+
+    // Pega um ovo depois de interagir com uma UFVStop. 409 = inventário cheio (9 ovos).
+    @POST("api/ovos")
+    Call<Ovo> pegarOvo();
+
+    // 409 = já há 3 ovos incubados
+    @PATCH("api/ovos/{id}/incubar")
+    Call<Ovo> incubarOvo(@Path("id") int idOvo);
+
+    // Body: {"km", "latitude", "longitude"}. Soma os km nos ovos incubados e choca os que
+    // completarem a distância (a espécie já volta registrada no Diário).
+    @POST("api/ovos/caminhada")
+    Call<RespostaOvos> registrarCaminhada(@Body JsonObject caminhada);
 
     // Relatos VGI aprovados: só idReport, espécie e coordenadas (sem foto e sem autor)
     @GET("api/vgi/aprovados")

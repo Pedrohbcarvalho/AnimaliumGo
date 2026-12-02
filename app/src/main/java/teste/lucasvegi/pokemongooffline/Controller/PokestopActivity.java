@@ -16,6 +16,7 @@ import java.util.Date;
 
 import teste.lucasvegi.pokemongooffline.Model.ControladoraFachadaSingleton;
 import teste.lucasvegi.pokemongooffline.Model.InteracaoPokestop;
+import teste.lucasvegi.pokemongooffline.Model.Ovo;
 import teste.lucasvegi.pokemongooffline.Model.Pokestop;
 import teste.lucasvegi.pokemongooffline.R;
 import teste.lucasvegi.pokemongooffline.Util.BancoDadosSingleton;
@@ -84,17 +85,12 @@ public class PokestopActivity extends Activity {
         finish();
     }
 
-    // Limite do inventário (o mesmo de ControladoraFachadaSingleton.cadastraOvo)
-    private static final int MAX_OVOS = 9;
     // Distância do toast até a base da tela: acima do botão voltar e abaixo do círculo do UFVStop
     private static final int TOAST_MARGEM_INFERIOR_DP = 120;
 
     public void PegaOvo(View view) {
         Pegou = false;
         Date TempoAtual = Calendar.getInstance().getTime();
-
-        // Conta ANTES de interagir: interagePokestop já sorteia e guarda o ovo
-        int ovosAntes = ControladoraFachadaSingleton.getInstance().getOvos().size();
 
         InteracaoPokestop inter = ControladoraFachadaSingleton.getInstance().getUltimaInteracao(Pkstp);
 
@@ -120,12 +116,24 @@ public class PokestopActivity extends Activity {
         }
 
         if(Pegou) {
-            if(ovosAntes >= MAX_OVOS){
-                mostrarToast("Inventário de ovos está cheio!", Toast.LENGTH_LONG);
-            }
-            else{
-                mostrarToast("Você pegou um ovo!", Toast.LENGTH_LONG);
-            }
+            // O ovo fica no servidor, ligado ao jogador; o limite de 9 ovos é checado lá
+            ControladoraFachadaSingleton.getInstance().pegarOvo(new ControladoraFachadaSingleton.AoTerminarOvo() {
+                @Override
+                public void sucesso(Ovo ovo) {
+                    mostrarToast("Você pegou um ovo!", Toast.LENGTH_LONG);
+                }
+
+                @Override
+                public void falha(int codigoHttp, String mensagem) {
+                    if (codigoHttp == 409) {
+                        mostrarToast("Inventário de ovos está cheio!", Toast.LENGTH_LONG);
+                    } else if (codigoHttp == 0) {
+                        mostrarToast("Sem conexão: o ovo não foi coletado.", Toast.LENGTH_LONG);
+                    } else {
+                        mostrarToast("Não foi possível coletar o ovo.", Toast.LENGTH_LONG);
+                    }
+                }
+            });
         }
     }
 

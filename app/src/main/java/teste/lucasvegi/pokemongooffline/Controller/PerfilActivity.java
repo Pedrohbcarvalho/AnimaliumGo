@@ -73,33 +73,16 @@ public class PerfilActivity extends Activity {
         setContentView(R.layout.activity_perfil);
 
         progressBar = (ProgressBar) findViewById(R.id.progressBar);     //Referência da barra de xp
-        TextView txtXp = (TextView) findViewById(R.id.txtXp);           //Referência da textView de xp
-        TextView txtNivel = (TextView) findViewById(R.id.txtNivel);     //Referência da textView de nível
 
-        Log.d("usuario", "XP: " + ControladoraFachadaSingleton.getInstance().getUsuario().getXp());
-        Log.d("usuario", "Nivel: " + ControladoraFachadaSingleton.getInstance().getUsuario().getNivel());
-
-        Cursor user = BancoDadosSingleton.getInstance().buscar("usuario", new String[]{"nivel", "xp"},
-                "login= '" + ControladoraFachadaSingleton.getInstance().getUsuario().getLogin()+"'", "");
-
-        while(user.moveToNext()) {
-            int idxp = user.getColumnIndex("xp");
-            int idnivel = user.getColumnIndex("nivel");
-
-            progressStatus = user.getInt(idxp);                         //Armazena o xp atual do usuário após a captura
-            xpMaxBar = ControladoraFachadaSingleton.getInstance().xpMaximo(ControladoraFachadaSingleton.getInstance().getUsuario().getNivel());      //Calcula o valor máximo da barra (importante para que ela termine quando o usuário upar)
-            progressBar.setMax(xpMaxBar);                               //Setando o valor máximo da progressBar
-            progressBar.setProgress(progressStatus);                    //Setando o progresso da progressBar de acordo com o xp atual + xp de captura
-            xpNumber = Integer.toString(progressStatus) + "/" + Integer.toString(xpMaxBar);   // Criando a string da textView do xp
-
-            txtXp.setText(xpNumber);                                                                                //Setando a textView do xp para xpAtual/xpMáximo
-            txtNivel.setText("Nível " + ControladoraFachadaSingleton.getInstance().getUsuario().getNivel());        //Setando a textView do nível para o nível atual do usuário
-
-            Log.d("usuario","XP banco: " + user.getInt(idxp));
-            Log.d("usuario","Nivel banco: " + user.getInt(idnivel));
-        }
-
-        user.close();
+        // Mostra o progresso salvo no aparelho e, em seguida, busca o da nuvem: o servidor pode ter
+        // concedido XP sem ação do app (ex.: relato VGI aprovado no painel web)
+        exibirProgresso();
+        ControladoraFachadaSingleton.getInstance().atualizarProgressoDaNuvem(new Runnable() {
+            @Override
+            public void run() {
+                if (!isFinishing() && !isDestroyed()) exibirProgresso();
+            }
+        });
 
         // Obtem referências das views
         ImageView imageView = (ImageView) findViewById(R.id.imgTreinadorPerfil);
@@ -131,6 +114,21 @@ public class PerfilActivity extends Activity {
         }catch (Exception e){
             Log.e("PERFIL", "ERRO: " + e.getMessage());
         }
+    }
+
+    // Barra e textos de XP/nível a partir do usuário em memória (espelho do SQLite)
+    private void exibirProgresso() {
+        Usuario usuario = ControladoraFachadaSingleton.getInstance().getUsuario();
+        if (usuario == null) return;
+
+        progressStatus = usuario.getXp();
+        xpMaxBar = ControladoraFachadaSingleton.getInstance().xpMaximo(usuario.getNivel());   // a barra termina quando o usuário sobe de nível
+        progressBar.setMax(xpMaxBar);
+        progressBar.setProgress(progressStatus);
+        xpNumber = progressStatus + "/" + xpMaxBar;
+
+        ((TextView) findViewById(R.id.txtXp)).setText(xpNumber);
+        ((TextView) findViewById(R.id.txtNivel)).setText("Nível " + usuario.getNivel());
     }
 
     public void clickTroca(View v) {

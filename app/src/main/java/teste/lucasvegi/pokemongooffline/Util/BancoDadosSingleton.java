@@ -48,6 +48,15 @@ public final class BancoDadosSingleton {
                     "  dtCriacao INTEGER NOT NULL" +
                     ");";
 
+    // Dados baixados do servidor para o sorteio local (DadosDoJogo): uma linha por parte
+    // ("animais", "eventos", "relatos_aprovados"), com o JSON como veio da API.
+    private static final String SCRIPT_DADOS_JOGO =
+            "CREATE TABLE IF NOT EXISTS dados_jogo (" +
+                    "  chave TEXT PRIMARY KEY," +
+                    "  json TEXT NOT NULL," +
+                    "  atualizadoEm INTEGER NOT NULL" +
+                    ");";
+
     private final String[] SCRIPT_DATABASE_CREATE = new String[] {
             "CREATE TABLE pokemon (" +
                     "  idPokemon INTEGER PRIMARY KEY," +
@@ -806,6 +815,7 @@ public final class BancoDadosSingleton {
         // de esquema precisa ser idempotente para funcionar em instalações existentes.
         migrarUsuarioSemSenha();
         db.execSQL(SCRIPT_RELATO_PENDENTE);
+        db.execSQL(SCRIPT_DADOS_JOGO);
 
         Log.i("BANCO_DADOS", "Abriu conexão com o banco.");
     }
@@ -867,6 +877,11 @@ public final class BancoDadosSingleton {
     }
 
     // Insere ignorando conflito de chave (ex.: doce que o usuário já tem)
+    // Insere ou, se a chave primária já existir, substitui a linha inteira
+    public long salvarOuSubstituir(String tabela, ContentValues valores) {
+        return db.insertWithOnConflict(tabela, null, valores, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
     public long inserirSeNaoExistir(String tabela, ContentValues valores) {
         return db.insertWithOnConflict(tabela, null, valores, SQLiteDatabase.CONFLICT_IGNORE);
     }

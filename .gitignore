@@ -90,3 +90,11 @@ lint/tmp/
 
 # Mac OS X clutter
 *.DS_Store
+
+# Contexto de IA, planejamento e ferramentas locais
+.rules
+plano-*.md
+REFATORACAO_LOG.md
+_refactor_backup/
+codigo-completo-android.txt
+tools/

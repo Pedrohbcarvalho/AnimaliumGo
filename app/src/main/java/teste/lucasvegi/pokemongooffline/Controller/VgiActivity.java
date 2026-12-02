@@ -6,8 +6,12 @@ import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.hardware.Camera;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.Button;
@@ -19,17 +23,25 @@ import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.text.Collator;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+import teste.lucasvegi.pokemongooffline.Model.Animal;
 import teste.lucasvegi.pokemongooffline.Model.ControladoraFachadaSingleton;
-import teste.lucasvegi.pokemongooffline.Model.Pokemon;
-import teste.lucasvegi.pokemongooffline.Model.PokemonCapturado;
+import teste.lucasvegi.pokemongooffline.Model.RetrofitClient;
 import teste.lucasvegi.pokemongooffline.Model.SincronizadorVgi;
 import teste.lucasvegi.pokemongooffline.Util.BitmapUtil;
 import teste.lucasvegi.pokemongooffline.R;
+import teste.lucasvegi.pokemongooffline.Util.ViewUnitsUtil;
+import teste.lucasvegi.pokemongooffline.View.AdapterBuscaEspecie;
 import teste.lucasvegi.pokemongooffline.View.CameraPreview;
 
 
@@ -43,7 +55,10 @@ public class VgiActivity extends Activity {
     private AutoCompleteTextView autoCompleteAnimais;
     private Button btnEnviarAvistamento;
 
-    private Map<String, Pokemon> mapaNomeAnimal;
+    // Rótulo exibido no AutoComplete ("Nome popular (Nome científico)") -> animal do backend
+    private Map<String, Animal> mapaNomeAnimal;
+    // Animal escolhido na lista (null enquanto o usuário só digitou)
+    private Animal animalSelecionado;
     private String caminhoFotoAtual;
 
     private double latitudeCaptura = 0.0;
@@ -169,9 +184,30 @@ public class VgiActivity extends Activity {
         if (cameraPreview != null) return;
 
         cameraPreview = new CameraPreview(this);
-        frameCamera.addView(cameraPreview);
+        frameCamera.addView(cameraPreview, criarLayoutPreview());
         frameCamera.setVisibility(View.VISIBLE);
         btnTirarFoto.setText("CAPTURAR");
+    }
+
+    // O preview da câmera legada é 4:3 (3:4 em retrato). Esticá-lo no card (quase quadrado) distorcia
+    // a imagem. Aqui ele mantém 3:4, cobre o card inteiro e fica centralizado; o card corta o excesso
+    // (mesmo enquadramento do centerCrop usado para exibir a foto tirada).
+    private FrameLayout.LayoutParams criarLayoutPreview() {
+        int largura = frameCamera.getWidth();
+        int altura = frameCamera.getHeight();
+        if (largura == 0 || altura == 0) {
+            // Ainda não medido (onCreate): card = largura da tela - padding de 16dp do ScrollView, 330dp de altura
+            largura = getResources().getDisplayMetrics().widthPixels - (int) ViewUnitsUtil.convertDpToPixel(32);
+            altura = (int) ViewUnitsUtil.convertDpToPixel(330);
+        }
+
+        int larguraPreview = largura;
+        int alturaPreview = largura * 4 / 3;
+        if (alturaPreview < altura) { // card mais alto que 3:4: cresce pela altura
+            alturaPreview = altura;
+            larguraPreview = altura * 3 / 4;
+        }
+        return new FrameLayout.LayoutParams(larguraPreview, alturaPreview, Gravity.CENTER);
     }
 
     // Tirar o preview da tela faz a CameraPreview liberar a câmera (surfaceDestroyed)
@@ -338,38 +374,14 @@ public class VgiActivity extends Activity {
                 return;
             }
 
-            Map<Pokemon, List<PokemonCapturado>> pokemonsDoUsuario = ControladoraFachadaSingleton.getInstance().getUsuario().getPokemons();
-
-            final Map<String, Pokemon> mapaTemp = new HashMap<>();
-            final List<String> nomesAnimais = new ArrayList<>();
-
-            if (pokemonsDoUsuario != null) {
-                for (Pokemon p : pokemonsDoUsuario.keySet()) {
-                    mapaTemp.put(p.getNome(), p);
-                    nomesAnimais.add(p.getNome());
-                }
+            // Só as espécies que o jogador já obteve (mesmos dados do Diário). Se o mapa já carregou
+            // as capturas nesta sessão, usa a memória (funciona offline e já inclui as capturas
+            // recentes); senão, busca no servidor.
+            if (controladora.isCapturasCarregadas()) {
+                exibirAnimaisNaLista(controladora.getAnimaisCapturados());
+            } else {
+                buscarEspeciesObtidasNoServidor();
             }
-
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    // Antes era "if (!activityAtiva) return;". A câmera abre logo no onCreate, a tela
-                    // entra em onPause e a lista era DESCARTADA: AutoComplete sem adapter e o envio
-                    // saía cedo por mapaNomeAnimal == null. Só descarta se a tela estiver morrendo.
-                    if (isFinishing() || isDestroyed()) return;
-
-                    mapaNomeAnimal = mapaTemp;
-                    ArrayAdapter<String> adapter = new ArrayAdapter<>(VgiActivity.this, android.R.layout.simple_dropdown_item_1line, nomesAnimais);
-                    autoCompleteAnimais.setAdapter(adapter);
-
-                    autoCompleteAnimais.setOnClickListener(new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            autoCompleteAnimais.showDropDown();
-                        }
-                    });
-                }
-            });
         } catch (Exception e) {
             Log.e("VGI", "Erro ao carregar lista de animais", e);
             runOnUiThread(new Runnable() {
@@ -381,14 +393,138 @@ public class VgiActivity extends Activity {
         }
     }
 
-    private void enviarAvistamento() {
-        if (mapaNomeAnimal == null) return;
+    // GET /api/capturas/me: espécies já obtidas (1 por espécie). Também guarda na controladora.
+    private void buscarEspeciesObtidasNoServidor() {
+        RetrofitClient.getApi().getMinhasCapturas().enqueue(new Callback<List<Animal>>() {
+            @Override
+            public void onResponse(Call<List<Animal>> call, Response<List<Animal>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    ControladoraFachadaSingleton.getInstance().setIdsAnimaisCapturados(response.body());
+                    exibirAnimaisNaLista(response.body());
+                } else {
+                    Log.e("VGI", "Erro ao carregar as espécies obtidas: HTTP " + response.code());
+                    avisarFalhaAoCarregarEspecies();
+                }
+            }
 
-        String nomeDigitado = autoCompleteAnimais.getText().toString();
-        Pokemon animalEscolhido = mapaNomeAnimal.get(nomeDigitado);
+            @Override
+            public void onFailure(Call<List<Animal>> call, Throwable t) {
+                Log.e("VGI", "Falha ao carregar as espécies obtidas: " + t.getMessage());
+                avisarFalhaAoCarregarEspecies();
+            }
+        });
+    }
+
+    private void avisarFalhaAoCarregarEspecies() {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing() || isDestroyed()) return;
+                Toast.makeText(VgiActivity.this, "Sem conexão: não foi possível carregar as espécies que você já obteve. Tente de novo com internet.", Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    // Jogador sem nenhuma espécie obtida: não há o que registrar ainda
+    private void exibirListaVazia() {
+        autoCompleteAnimais.setEnabled(false);
+        autoCompleteAnimais.setHint("Você ainda não obteve nenhuma espécie");
+        btnEnviarAvistamento.setEnabled(false);
+        btnEnviarAvistamento.setAlpha(0.5f);
+        Toast.makeText(this, "Capture animais no mapa para registrar avistamentos.", Toast.LENGTH_LONG).show();
+    }
+
+    // Rótulo com o nome científico: evita ambiguidade entre nomes populares parecidos
+    private static String rotuloDoAnimal(Animal a) {
+        String popular = a.getNomePopular() != null ? a.getNomePopular().trim() : "";
+        String cientifico = a.getNomeCientifico() != null ? a.getNomeCientifico().trim() : "";
+        return cientifico.isEmpty() ? popular : popular + " (" + cientifico + ")";
+    }
+
+    private void exibirAnimaisNaLista(List<Animal> animais) {
+        final Map<String, Animal> mapaTemp = new HashMap<>();
+        final List<String> rotulos = new ArrayList<>();
+
+        for (Animal a : animais) {
+            String rotulo = rotuloDoAnimal(a);
+            if (rotulo.isEmpty() || mapaTemp.containsKey(rotulo)) continue;
+            mapaTemp.put(rotulo, a);
+            rotulos.add(rotulo);
+        }
+        Collections.sort(rotulos, Collator.getInstance(new Locale("pt", "BR")));
+
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                // A câmera abre logo no onCreate e a tela entra em onPause; por isso não se usa
+                // activityAtiva aqui. Só descarta se a tela estiver morrendo.
+                if (isFinishing() || isDestroyed()) return;
+
+                if (rotulos.isEmpty()) {
+                    exibirListaVazia();
+                    return;
+                }
+
+                mapaNomeAnimal = mapaTemp;
+                // Dropdown com miniatura da foto à esquerda do nome
+                autoCompleteAnimais.setAdapter(new AdapterBuscaEspecie(VgiActivity.this, rotulos, mapaTemp));
+
+                autoCompleteAnimais.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        autoCompleteAnimais.showDropDown();
+                    }
+                });
+
+                // O AutoComplete troca o texto ANTES de chamar este listener, então o TextWatcher
+                // abaixo limpa a seleção antiga e aqui ela é definida de novo.
+                autoCompleteAnimais.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+                    @Override
+                    public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                        animalSelecionado = mapaNomeAnimal.get((String) parent.getItemAtPosition(position));
+                    }
+                });
+
+                autoCompleteAnimais.addTextChangedListener(new TextWatcher() {
+                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+                    @Override
+                    public void afterTextChanged(Editable s) {
+                        animalSelecionado = null; // texto editado à mão: precisa escolher de novo
+                    }
+                });
+            }
+        });
+    }
+
+    // Animal escolhido na lista ou, se o usuário só digitou, o que bate com o texto (sem diferenciar
+    // maiúsculas, aceitando só o nome popular)
+    private Animal animalEscolhido() {
+        if (animalSelecionado != null) return animalSelecionado;
+
+        String digitado = autoCompleteAnimais.getText().toString().trim();
+        if (digitado.isEmpty()) return null;
+
+        for (Map.Entry<String, Animal> e : mapaNomeAnimal.entrySet()) {
+            String popular = e.getValue().getNomePopular();
+            if (e.getKey().equalsIgnoreCase(digitado)
+                    || (popular != null && popular.trim().equalsIgnoreCase(digitado))) {
+                return e.getValue();
+            }
+        }
+        return null;
+    }
+
+    private void enviarAvistamento() {
+        if (mapaNomeAnimal == null) {
+            Toast.makeText(this, "A lista de espécies ainda não carregou.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        Animal animalEscolhido = animalEscolhido();
 
         if (animalEscolhido == null) {
-            Toast.makeText(this, "Por favor, busque e selecione um animal válido da sua lista.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Por favor, busque e selecione uma espécie válida da lista.", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -404,8 +540,7 @@ public class VgiActivity extends Activity {
             return;
         }
 
-        // TODO (pré-existente): enviar o id real -> animalEscolhido.getNumero()
-        int idAnimal = 2;
+        int idAnimal = animalEscolhido.getId(); // idAnimal real da tabela Animal do backend
 
         // "Salva primeiro, envia depois": o relato vai para a fila local amarrado ao autor.
         // Se não houver internet, ele é enviado na próxima vez que este usuário abrir o app.
@@ -429,6 +564,9 @@ public class VgiActivity extends Activity {
                         break;
                     case SALVO_OFFLINE:
                         msg = "Sem conexão. O relato foi salvo e será enviado automaticamente.";
+                        break;
+                    case RECUSADO:
+                        msg = "Esta espécie não pode ser registrada: ela não está entre as suas capturas ou foi removida.";
                         break;
                     default:
                         msg = "O servidor não aceitou agora. O relato foi salvo e será reenviado depois.";

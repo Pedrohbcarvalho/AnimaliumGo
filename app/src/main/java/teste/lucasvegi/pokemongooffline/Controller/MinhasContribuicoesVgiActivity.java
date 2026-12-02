@@ -29,6 +29,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 import teste.lucasvegi.pokemongooffline.Model.Animal;
+import teste.lucasvegi.pokemongooffline.Model.ControladoraFachadaSingleton;
 import teste.lucasvegi.pokemongooffline.Model.ReportVgi;
 import teste.lucasvegi.pokemongooffline.Model.RetrofitClient;
 import teste.lucasvegi.pokemongooffline.R;
@@ -99,6 +100,9 @@ public class MinhasContribuicoesVgiActivity extends Activity {
 
         atualizarContadores();
         carregarContribuicoes();
+
+        // Relatos aprovados no painel web dão XP no servidor: traz o progresso atualizado para o app
+        ControladoraFachadaSingleton.getInstance().atualizarProgressoDaNuvem(null);
     }
 
     @Override

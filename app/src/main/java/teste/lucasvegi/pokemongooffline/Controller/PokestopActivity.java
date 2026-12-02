@@ -20,6 +20,7 @@ import teste.lucasvegi.pokemongooffline.Model.Pokestop;
 import teste.lucasvegi.pokemongooffline.R;
 import teste.lucasvegi.pokemongooffline.Util.BancoDadosSingleton;
 import teste.lucasvegi.pokemongooffline.Util.MyApp;
+import teste.lucasvegi.pokemongooffline.Util.ViewUnitsUtil;
 
 public class PokestopActivity extends Activity {
     private TextView placeName;
@@ -83,9 +84,17 @@ public class PokestopActivity extends Activity {
         finish();
     }
 
+    // Limite do inventário (o mesmo de ControladoraFachadaSingleton.cadastraOvo)
+    private static final int MAX_OVOS = 9;
+    // Distância do toast até a base da tela: acima do botão voltar e abaixo do círculo do UFVStop
+    private static final int TOAST_MARGEM_INFERIOR_DP = 120;
+
     public void PegaOvo(View view) {
         Pegou = false;
         Date TempoAtual = Calendar.getInstance().getTime();
+
+        // Conta ANTES de interagir: interagePokestop já sorteia e guarda o ovo
+        int ovosAntes = ControladoraFachadaSingleton.getInstance().getOvos().size();
 
         InteracaoPokestop inter = ControladoraFachadaSingleton.getInstance().getUltimaInteracao(Pkstp);
 
@@ -105,28 +114,27 @@ public class PokestopActivity extends Activity {
             else{
                 // Arredonda para cima para nunca exibir "0 segundos" enquanto ainda há espera
                 long segundosRestantes = (ControladoraFachadaSingleton.COOLDOWN_POKESTOP_MS - diffMs + 999) / 1000;
-                Toast toastEspere = Toast.makeText(MyApp.getAppContext(),"Espere mais "+ segundosRestantes +" segundos",Toast.LENGTH_SHORT);
-                toastEspere.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL,0,0);
-                toastEspere.show();
+                mostrarToast("Espere mais " + segundosRestantes + " segundos", Toast.LENGTH_SHORT);
             }
 
         }
 
         if(Pegou) {
-            Integer xp = ControladoraFachadaSingleton.getInstance().getXpEvento("pokestop");
-            Integer ovos = ControladoraFachadaSingleton.getInstance().getOvos().size();
-            if(ovos > 8){
-                Toast toastInventario = Toast.makeText(MyApp.getAppContext(), "Inventário de ovos está cheio!", Toast.LENGTH_LONG);
-                toastInventario.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL,0,0);
-                toastInventario.show();
+            if(ovosAntes >= MAX_OVOS){
+                mostrarToast("Inventário de ovos está cheio!", Toast.LENGTH_LONG);
             }
             else{
-                Toast toastOvo = Toast.makeText(MyApp.getAppContext(), "Pegou Ovo ", Toast.LENGTH_LONG);
-                toastOvo.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL,0,0);
-                toastOvo.show();
+                mostrarToast("Você pegou um ovo!", Toast.LENGTH_LONG);
             }
-
         }
+    }
+
+    // Toasts na parte de baixo (mesma região do aviso de XP), sem cobrir o nome do local no topo
+    private void mostrarToast(String mensagem, int duracao) {
+        Toast toast = Toast.makeText(MyApp.getAppContext(), mensagem, duracao);
+        int margem = (int) ViewUnitsUtil.convertDpToPixel(TOAST_MARGEM_INFERIOR_DP);
+        toast.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, margem);
+        toast.show();
     }
 
 }

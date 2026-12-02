@@ -36,8 +36,12 @@ public final class SincronizadorVgi {
     public enum Resultado {
         ENVIADO,        // servidor confirmou: linha e foto apagadas
         SALVO_OFFLINE,  // sem conexão: fica na fila
-        PENDENTE        // servidor respondeu erro (ou relato de outro usuário): fica na fila
+        PENDENTE,       // servidor respondeu erro (ou relato de outro usuário): fica na fila
+        RECUSADO        // servidor recusou de vez (422: espécie não obtida pelo jogador ou removida): linha e foto apagadas
     }
+
+    // O backend responde 422 quando o relato nunca será aceito (espécie fora das capturas do jogador)
+    private static final int HTTP_RECUSA_DEFINITIVA = 422;
 
     public interface AoTerminar {
         void concluido(Resultado resultado);
@@ -121,6 +125,11 @@ public final class SincronizadorVgi {
                 if (response.isSuccessful()) {
                     remover(id, foto);
                     aoTerminar.concluido(Resultado.ENVIADO);
+                } else if (response.code() == HTTP_RECUSA_DEFINITIVA) {
+                    // Reenviar não adianta: sem isto o relato ficaria na fila para sempre
+                    Log.e("VGI_FILA", "Relato " + id + " recusado de vez (espécie não obtida ou removida). Removendo da fila.");
+                    remover(id, foto);
+                    aoTerminar.concluido(Resultado.RECUSADO);
                 } else {
                     // Não descarta em erro: o backend responde 400 também para falhas de
                     // upload no Supabase, e perder o relato do usuário é pior que reenviar.

@@ -112,8 +112,10 @@
         <activity
             android:name=".Controller.MapCapturasActivity"
             android:screenOrientation="portrait"></activity>
+        <!-- adjustPan: o teclado não empurra o botão "Enviar para análise" para cima -->
         <activity android:name=".Controller.VgiActivity"
-            android:screenOrientation="portrait"></activity>
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustPan|stateHidden"></activity>
         <activity
             android:name=".Controller.DetalhesAnimalActivity"
             android:screenOrientation="portrait"

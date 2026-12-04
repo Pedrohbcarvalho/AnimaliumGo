@@ -9,7 +9,7 @@ import com.google.android.libraries.places.api.Places;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 
-import teste.lucasvegi.pokemongooffline.R;
+import teste.lucasvegi.pokemongooffline.BuildConfig;
 
 /**
  * Created by Lucas on 12/12/2016.
@@ -22,8 +22,9 @@ public class MyApp extends Application {
     public void onCreate() {
         super.onCreate();
 
+        // Chave do Places: vem de chaves.properties (fora do Git), pelo app/build.gradle
         if (!Places.isInitialized()) {
-            Places.initialize(getApplicationContext(), getString(R.string.directions_key));
+            Places.initialize(getApplicationContext(), BuildConfig.PLACES_API_KEY);
         }
 
         MyApp.context = getApplicationContext();

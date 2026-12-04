@@ -1,5 +1,14 @@
 apply plugin: 'com.android.application'
 
+// Chaves do Google ficam fora do Git, em chaves.properties (na raiz do projeto):
+//   MAPS_API_KEY=...    (Maps SDK for Android, vai para o AndroidManifest)
+//   PLACES_API_KEY=...  (Places SDK, vai para o BuildConfig)
+def chaves = new Properties()
+def arquivoChaves = rootProject.file('chaves.properties')
+if (arquivoChaves.exists()) {
+    arquivoChaves.withInputStream { chaves.load(it) }
+}
+
 android {
     compileSdkVersion 28
     defaultConfig {
@@ -9,6 +18,9 @@ android {
         versionCode 1
         versionName '0.4'
         multiDexEnabled true
+
+        manifestPlaceholders = [MAPS_API_KEY: chaves.getProperty('MAPS_API_KEY', '')]
+        buildConfigField 'String', 'PLACES_API_KEY', "\"${chaves.getProperty('PLACES_API_KEY', '')}\""
     }
     buildTypes {
         release {

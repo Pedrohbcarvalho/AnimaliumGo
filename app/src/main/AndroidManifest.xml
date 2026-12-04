@@ -126,10 +126,10 @@
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:theme="@style/Theme.AppCompat.Light.NoActionBar"></activity>
 
-        <!-- CHAVE API KEY -->
+        <!-- Chave do Maps SDK: vem de chaves.properties (fora do Git) pelo app/build.gradle -->
         <meta-data
             android:name="com.google.android.maps.v2.API_KEY"
-            android:value="AIzaSyBfQXz5ilMcVL-CwPRkNsbjqmNQjBHokB4" />
+            android:value="${MAPS_API_KEY}" />
         <!-- com chave de debug -->
 
         <provider

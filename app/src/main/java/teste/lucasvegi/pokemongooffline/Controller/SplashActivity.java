@@ -1,8 +1,5 @@
 package teste.lucasvegi.pokemongooffline.Controller;
 
-import com.google.android.libraries.places.api.Places;
-import com.google.android.libraries.places.api.net.PlacesClient;
-
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -38,9 +35,7 @@ public class SplashActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
 
-        if (!Places.isInitialized()) {
-            Places.initialize(getApplicationContext(), "AIzaSyDATgN7KkYfXdALYKaxzvez087PHB6Xtm4");
-        }
+        // O Places é inicializado no MyApp, com a chave de chaves.properties
 
         // A lista de espécies é baixada e guardada pelo DadosDoJogo ao abrir o mapa
 

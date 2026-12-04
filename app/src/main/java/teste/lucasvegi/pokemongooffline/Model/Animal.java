@@ -9,10 +9,6 @@ public class Animal implements Serializable {
     @SerializedName("idAnimal")
     private int id;
 
-    // Id do animal do qual este evolui (null se for forma base)
-    @SerializedName("idAnimalBase")
-    private Integer idAnimalBase;
-
     @SerializedName("nomePopular")
     private String nomePopular;
 
@@ -74,7 +70,6 @@ public class Animal implements Serializable {
     public String getStatusIUCN() { return statusIUCN; }
     public String getPericulosidade() { return periculosidade; }
     public String getFotoUrl() { return fotoUrl; }
-    public Integer getIdAnimalBase() { return idAnimalBase; }
     public List<Evento.Retangulo> getRetangulos() {
         return retangulos != null ? retangulos : java.util.Collections.<Evento.Retangulo>emptyList();
     }
@@ -94,5 +89,4 @@ public class Animal implements Serializable {
     public void setStatusIUCN(String statusIUCN) { this.statusIUCN = statusIUCN; }
     public void setPericulosidade(String periculosidade) { this.periculosidade = periculosidade; }
     public void setFotoUrl(String fotoUrl) { this.fotoUrl = fotoUrl; }
-    public void setIdAnimalBase(Integer idAnimalBase) { this.idAnimalBase = idAnimalBase; }
 }

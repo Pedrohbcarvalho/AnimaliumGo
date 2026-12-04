@@ -22,9 +22,6 @@ public class AnimalCapturado implements Serializable {
     @SerializedName("longitude")
     private double longitude;
 
-    @SerializedName("estaBloqueado")
-    private boolean estaBloqueado;
-
     // Espécie capturada (presente quando o backend faz include: { animal: true })
     @SerializedName("animal")
     private Animal animal;
@@ -33,13 +30,12 @@ public class AnimalCapturado implements Serializable {
     }
 
     public AnimalCapturado(String usuarioId, int idAnimal, String dtCaptura,
-                           double latitude, double longitude, boolean estaBloqueado, Animal animal) {
+                           double latitude, double longitude, Animal animal) {
         this.usuarioId = usuarioId;
         this.idAnimal = idAnimal;
         this.dtCaptura = dtCaptura;
         this.latitude = latitude;
         this.longitude = longitude;
-        this.estaBloqueado = estaBloqueado;
         this.animal = animal;
     }
 
@@ -49,7 +45,6 @@ public class AnimalCapturado implements Serializable {
     public String getDtCaptura() { return dtCaptura; }
     public double getLatitude() { return latitude; }
     public double getLongitude() { return longitude; }
-    public boolean isEstaBloqueado() { return estaBloqueado; }
     public Animal getAnimal() { return animal; }
 
     // Setters
@@ -58,6 +53,5 @@ public class AnimalCapturado implements Serializable {
     public void setDtCaptura(String dtCaptura) { this.dtCaptura = dtCaptura; }
     public void setLatitude(double latitude) { this.latitude = latitude; }
     public void setLongitude(double longitude) { this.longitude = longitude; }
-    public void setEstaBloqueado(boolean estaBloqueado) { this.estaBloqueado = estaBloqueado; }
     public void setAnimal(Animal animal) { this.animal = animal; }
 }

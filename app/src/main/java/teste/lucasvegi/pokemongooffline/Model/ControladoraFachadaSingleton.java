@@ -848,7 +848,7 @@ public final class ControladoraFachadaSingleton {
         ContentValues valores = new ContentValues();
         valores.put("nome", perfil.getNome() != null ? perfil.getNome() : login);
         valores.put("sexo", perfil.getSexo() != null ? perfil.getSexo() : "M");
-        valores.put("foto", perfil.getFoto() != null ? perfil.getFoto() : "");
+        valores.put("foto", ""); // coluna local herdada; o servidor não guarda foto de perfil
         valores.put("nivel", perfil.getNivel());
         valores.put("xp", perfil.getXp());
         if (perfil.getDtCadastro() != null) valores.put("dtCadastro", perfil.getDtCadastro());

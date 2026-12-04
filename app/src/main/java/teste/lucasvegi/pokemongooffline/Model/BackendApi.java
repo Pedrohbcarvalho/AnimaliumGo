@@ -60,6 +60,11 @@ public interface BackendApi {
     @GET("api/capturas/me")
     Call<List<Animal>> getMinhasCapturas();
 
+    // Cada registro do Diário com ponto, data e origem (catalogação, ovo ou troca), do mais
+    // recente ao mais antigo. Usado pelo Mapa do Diário.
+    @GET("api/capturas/me/registros")
+    Call<List<RegistroDiario>> getMeusRegistros();
+
     // Faz a ponte para a submissão de relatórios do VGI
     // @Multipart é usado porque vamos enviar a foto como um arquivo binário,
     // exatamente da mesma forma que o Express recebe via 'multer' no backend.

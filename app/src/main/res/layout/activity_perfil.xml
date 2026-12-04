@@ -155,6 +155,8 @@
                 android:background="@drawable/botao_style"
                 android:textStyle="bold"
                 android:textColor="#FFFFFF"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
                 android:layout_centerHorizontal="true"
                 android:layout_below="@+id/txtNumCapturasPerfil"
                 android:onClick="clickTroca"/>

@@ -57,6 +57,7 @@ import teste.lucasvegi.pokemongooffline.Model.Pokestop;
 import teste.lucasvegi.pokemongooffline.R;
 import teste.lucasvegi.pokemongooffline.Util.BitmapUtil;
 import teste.lucasvegi.pokemongooffline.Util.ImagemRemotaUtil;
+import teste.lucasvegi.pokemongooffline.Util.ViewUnitsUtil;
 import teste.lucasvegi.pokemongooffline.Model.SincronizadorVgi;
 import teste.lucasvegi.pokemongooffline.Util.directionshelpers.FetchURL;
 import teste.lucasvegi.pokemongooffline.Util.directionshelpers.TaskLoadedCallback;
@@ -78,6 +79,8 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
 
     public int TEMPO_REQUISICAO_LATLONG = 5000;
     public int DISTANCIA_MIN_METROS = 0;
+    // Altura reservada no rodapé do mapa para o menu flutuante (cartão + margem)
+    private static final int ALTURA_MENU_DP = 96;
     public int intervaloEntreSorteiosEmMinutos = 1;     //USADO PARA DETERMINAR INTERVALO DE TEMPO ENTRE SORTEIOS DE POKEMON
     public double distanciaMinimaParaBatalhar = 150.0;  //USADO PARA DETERMINAR A DISTÂNCIA MINIMA NECESSÁRIA PARA BATALHAR COM UM POKEMON
 
@@ -889,6 +892,10 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         map.setBuildingsEnabled(true);
         map.setMapType(GoogleMap.MAP_TYPE_HYBRID);
         map.setOnMarkerClickListener(this); //marcadores clicaveis
+
+        // O menu flutua sobre o rodapé do mapa: o padding mantém o logotipo do Google e os
+        // controles do mapa acima dele (com a barra antiga, voltar para 0)
+        map.setPadding(0, 0, 0, (int) ViewUnitsUtil.convertDpToPixel(ALTURA_MENU_DP));
         //map.setOnPoiClickListener(this); //label do maps clicavel
     }
 

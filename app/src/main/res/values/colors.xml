@@ -18,4 +18,10 @@
     <color name="xp_fundo">#D9213145</color>
     <color name="xp_texto">#7FFC97</color>
 
+    <!-- Menu flutuante do mapa (barra_navegacao_flutuante.xml) -->
+    <color name="dock_verde">#16A34A</color>
+    <color name="dock_verde_claro">#34D399</color>
+    <color name="dock_texto">#475569</color>
+    <color name="dock_texto_forte">#334155</color>
+
 </resources>

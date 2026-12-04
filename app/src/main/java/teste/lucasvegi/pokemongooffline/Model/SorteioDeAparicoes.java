@@ -18,9 +18,11 @@ import java.util.Set;
 //   2. habitat: +1 ticket para cada espécie com uma zona contendo o ponto
 //   3. VGI: +1 ticket por relato aprovado na área de ±2,5 km ao redor do ponto
 //   4. filtro: sai quem não tem o hábito do período
-//   5. eventos ativos no ponto: VAGAS_GARANTIDAS_EVENTO vagas só para as espécies do evento
+//   5. chuva: se estiver chovendo no ponto, as espécies favorecidas pela chuva têm os tickets
+//      multiplicados por MULTIPLICADOR_CHUVA
+//   6. eventos ativos no ponto: VAGAS_GARANTIDAS_EVENTO vagas só para as espécies do evento
 //      e os tickets delas multiplicados (taxa/100) na urna geral
-//   6. sorteio ponderado com reposição
+//   7. sorteio ponderado com reposição
 //
 // A catalogação continua sendo validada no servidor (CaptureService), com o relógio dele: um
 // animal sorteado indevidamente (app alterado ou relógio do celular errado) é recusado lá.
@@ -44,6 +46,9 @@ public final class SorteioDeAparicoes {
 
     public static final int VAGAS_GARANTIDAS_EVENTO = 3;
 
+    // Chovendo, as espécies favorecidas pela chuva ganham o dobro de tickets
+    public static final double MULTIPLICADOR_CHUVA = 2;
+
     private static final Random RANDOM = new Random();
 
     private SorteioDeAparicoes() {
@@ -61,7 +66,7 @@ public final class SorteioDeAparicoes {
     }
 
     public static List<Animal> sortear(double lat, double lng, int quantidade, long agoraMs,
-                                       List<Animal> animais, List<Evento> eventos,
+                                       boolean chovendo, List<Animal> animais, List<Evento> eventos,
                                        List<RelatoAprovado> relatos, Registro log) {
         double hora = horaSolar(lng, agoraMs);
         String periodo = periodoDoDia(hora);
@@ -76,7 +81,8 @@ public final class SorteioDeAparicoes {
         adicionarHabitat(urna, lat, lng, animais, log);
         adicionarVgi(urna, lat, lng, relatos, catalogo, log);
         filtrarPorHabito(urna, habito, log);
-        // FUTURO: aplicar sazonalidade/migração e clima aqui, multiplicando ou filtrando tickets
+        aplicarChuva(urna, chovendo, log);
+        // FUTURO: aplicar sazonalidade/migração aqui, multiplicando ou filtrando tickets
 
         Map<Integer, Entrada> evento = carregarEvento(lat, lng, agoraMs, eventos, catalogo, log);
         if (evento.isEmpty()) return sortearDaUrna(urna, quantidade, log);
@@ -211,6 +217,23 @@ public final class SorteioDeAparicoes {
         log.log("Hábito - rejeitados por não serem " + habito + " neste horário: " + juntar(removidos));
         log.log("Urna final: " + (urna.isEmpty() ? "vazia" : descrever(urna))
                 + " | total de tickets=" + formatar(totalTickets(urna)));
+    }
+
+    // Chuva: dobra os tickets das espécies favorecidas pela chuva que estão na urna
+    private static void aplicarChuva(Map<Integer, Entrada> urna, boolean chovendo, Registro log) {
+        if (!chovendo) {
+            log.log("Chuva - não está chovendo no ponto: tickets sem alteração");
+            return;
+        }
+        List<String> favorecidas = new ArrayList<>();
+        for (Entrada e : urna.values()) {
+            if (e.animal.isFavorecidoPelaChuva()) {
+                e.tickets *= MULTIPLICADOR_CHUVA;
+                favorecidas.add(e.animal.getNomePopular() + "(" + formatar(e.tickets) + ")");
+            }
+        }
+        log.log("Chuva - chovendo no ponto: tickets ×" + formatar(MULTIPLICADOR_CHUVA)
+                + " para " + juntar(favorecidas));
     }
 
     // Espécies dos eventos ativos que cobrem o ponto (ou globais, sem zonas). Espécie em mais de

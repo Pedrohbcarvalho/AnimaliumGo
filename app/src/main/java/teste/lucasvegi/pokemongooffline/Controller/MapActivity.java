@@ -59,8 +59,14 @@ import teste.lucasvegi.pokemongooffline.Util.BitmapUtil;
 import teste.lucasvegi.pokemongooffline.Util.ImagemRemotaUtil;
 import teste.lucasvegi.pokemongooffline.Util.ViewUnitsUtil;
 import teste.lucasvegi.pokemongooffline.Model.SincronizadorVgi;
-import teste.lucasvegi.pokemongooffline.Util.directionshelpers.FetchURL;
+import teste.lucasvegi.pokemongooffline.Model.RetrofitClient;
+import teste.lucasvegi.pokemongooffline.Util.directionshelpers.PointsParser;
 import teste.lucasvegi.pokemongooffline.Util.directionshelpers.TaskLoadedCallback;
+
+import okhttp3.ResponseBody;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class MapActivity extends FragmentActivity implements LocationListener, GoogleMap.OnMarkerClickListener, Runnable, TaskLoadedCallback, OnMapReadyCallback {
     public GoogleMap map;
@@ -74,8 +80,9 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
     boolean permissao_local = false;
     private final int CAMERA_PERMISSION = 1;
     private final int LOCATION_PERMISSION = 2;
+    // Rota a pé desenhada no mapa e o marcador (animal ou UFVStop) até onde ela vai
     public Polyline currentPolyline;
-    public Marker targetPkmn;
+    public Marker alvoDaRota;
 
     public int TEMPO_REQUISICAO_LATLONG = 5000;
     public int DISTANCIA_MIN_METROS = 0;
@@ -186,7 +193,7 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         //aloca map de pokestops
         pokestopMap = new HashMap<Marker, Pokestop>();
 
-        targetPkmn = null;
+        alvoDaRota = null;
 
         //Configura web view loader sorteio de pokemon
         webViewLoader = (WebView) findViewById(R.id.imgLoader);
@@ -330,12 +337,11 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
             eu.remove();
         }
 
-        if(targetPkmn != null){
-            double distanciaPkmn = getDistanciaPkmn(eu, targetPkmn);
-            double distanciaMin = distanciaMinimaParaBatalhar;
-            if(distanciaPkmn <= distanciaMin){
-                Toast.makeText(this,"Você já está perto do " + targetPkmn.getTitle() + "!\n" +
-                        "Tente capturá-lo agora! ", Toast.LENGTH_LONG).show();
+        if(alvoDaRota != null){
+            double distanciaAlvo = getDistanciaPkmn(eu, alvoDaRota);
+            if(distanciaAlvo <= distanciaMinimaParaBatalhar){
+                Toast.makeText(this,"Você já está perto de " + alvoDaRota.getTitle() + "!\n" +
+                        "Toque no marcador para interagir.", Toast.LENGTH_LONG).show();
             }
         }
 
@@ -467,24 +473,14 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
 
                         startActivity(it);
 
-                        if (marker.equals(targetPkmn)) {
-                            if (currentPolyline != null)
-                                currentPolyline.remove();
-                            targetPkmn = null;
-                        }
+                        if (marker.equals(alvoDaRota)) apagarRota();
                         marker.remove();
                     } catch (Exception e) {
                         Log.e("CliqueMarker", "Erro: " + e.getMessage());
                     }
                 } else {
-                    if (marker.equals(targetPkmn)) {// caso o usuario clique novamente no pokemon alvo, a rota deve sumir
-                        if (currentPolyline != null)
-                            currentPolyline.remove();
-                        targetPkmn = null;
-                    } else {
-                        targetPkmn = marker;
-                        String url = getDirectionsUrl(eu.getPosition(), marker.getPosition());
-                        new FetchURL(MapActivity.this).execute(url);
+                    // Fora do alcance: traça a rota até o animal (tocar de novo apaga)
+                    if (alternarRota(marker)) {
                         DecimalFormat df = new DecimalFormat("0.##");
                         Toast.makeText(this, "Você está a " + df.format(distanciaPkmn) + " metros do " + marker.getTitle() + ".\n" +
                                 "Aproxime-se pelo menos " + df.format(distanciaPkmn - distanciaMin) + " metros!", Toast.LENGTH_LONG).show();
@@ -492,7 +488,7 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
                 }
             }
         }
-        if (tag == "pokestop") {
+        if ("pokestop".equals(tag)) {
             Location Locpkstp = new Location(provider);
             Locpkstp.setLatitude(marker.getPosition().latitude);
             Locpkstp.setLongitude(marker.getPosition().longitude);
@@ -502,9 +498,13 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
 
             double distMin = distanciaMinimaParaBatalhar; //enquanto nao decidimos uma distancia apropriada deixar a mesma da batalha
             if (DistPkStop > distMin) {
-                DecimalFormat df = new DecimalFormat("0.##");
-                Toast.makeText(this, "Você está a " + df.format(DistPkStop) + " metros do " + marker.getTitle() + ".\n" + "Aproxime-se pelo menos " + df.format(DistPkStop - distMin) + " metros!", Toast.LENGTH_LONG).show();
+                // Fora do alcance: traça a rota até a UFVStop (tocar de novo apaga)
+                if (alternarRota(marker)) {
+                    DecimalFormat df = new DecimalFormat("0.##");
+                    Toast.makeText(this, "Você está a " + df.format(DistPkStop) + " metros do " + marker.getTitle() + ".\n" + "Aproxime-se pelo menos " + df.format(DistPkStop - distMin) + " metros!", Toast.LENGTH_LONG).show();
+                }
             } else {
+                if (marker.equals(alvoDaRota)) apagarRota();
                 //Pega o pokestop equivalente ao marcado no mapa e iniciar a tela do pokestop
                 Pokestop pokestop = pokestopMap.get(marker);
                 Intent it = new Intent(this, PokestopActivity.class);
@@ -628,20 +628,67 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         if (noAlcance && !disponivel) return iconeUfvstopPertoUnable;
         return iconeUfvstopLongeUnable;
     }
-    private String getDirectionsUrl(LatLng origin, LatLng dest) {
-        // Origem da rota
-        String str_origin = "origin=" + origin.latitude + "," + origin.longitude;
-        // Destino da rota
-        String str_dest = "destination=" + dest.latitude + "," + dest.longitude;
-        // Mode
-        String mode = "mode=walking";
-        // Parametros para web service
-        String parameters = str_origin + "&" + str_dest + "&" + mode;
-        // Formato do output
-        String output = "json";
-        // Url
-        String url = "https://maps.googleapis.com/maps/api/directions/" + output + "?" + parameters + "&key=" + getString(R.string.directions_key);
-        return url;
+    // -------------------------------------------------------------------------------------------
+    // Rota a pé até um animal ou UFVStop fora do alcance (RF-A11). A rota vem do servidor
+    // (GET /api/rotas), que consulta a API Directions: a chave do Google não fica no app.
+    // -------------------------------------------------------------------------------------------
+
+    // Tocar num alvo novo traça a rota; tocar de novo no mesmo alvo apaga.
+    // Devolve true quando começou uma rota nova (para mostrar a distância).
+    private boolean alternarRota(Marker alvo) {
+        if (alvo.equals(alvoDaRota)) {
+            apagarRota();
+            return false;
+        }
+        apagarRota();
+        alvoDaRota = alvo;
+        tracarRota(alvo);
+        return true;
+    }
+
+    private void apagarRota() {
+        if (currentPolyline != null) currentPolyline.remove();
+        currentPolyline = null;
+        alvoDaRota = null;
+    }
+
+    private void tracarRota(final Marker alvo) {
+        if (eu == null) return;
+        LatLng de = eu.getPosition();
+        LatLng para = alvo.getPosition();
+        // String.valueOf usa sempre ponto decimal (String.format em português usaria vírgula)
+        String origem = String.valueOf(de.latitude) + "," + String.valueOf(de.longitude);
+        String destino = String.valueOf(para.latitude) + "," + String.valueOf(para.longitude);
+
+        RetrofitClient.getApi().getRota(origem, destino).enqueue(new Callback<ResponseBody>() {
+            @Override
+            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+                // O jogador pode ter trocado ou apagado o alvo enquanto a rota chegava
+                if (isFinishing() || !alvo.equals(alvoDaRota)) return;
+                if (!response.isSuccessful() || response.body() == null) {
+                    falhaNaRota("HTTP " + response.code());
+                    return;
+                }
+                try {
+                    // Mesmo JSON da API Directions: o parser antigo desenha a rota (onTaskDone)
+                    new PointsParser(MapActivity.this, "walking").execute(response.body().string());
+                } catch (java.io.IOException e) {
+                    falhaNaRota(e.getMessage());
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ResponseBody> call, Throwable t) {
+                if (isFinishing() || !alvo.equals(alvoDaRota)) return;
+                falhaNaRota(t.getMessage());
+            }
+        });
+    }
+
+    private void falhaNaRota(String motivo) {
+        Log.e("ROTA", "Não foi possível traçar a rota: " + motivo);
+        alvoDaRota = null;
+        Toast.makeText(this, "Não foi possível traçar a rota agora.", Toast.LENGTH_SHORT).show();
     }
 
     public void limparMarcadores(){
@@ -653,8 +700,7 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
             }
             //limpa o dicionário de marcadores de aparecimentos
             aparecimentoMap.clear();
-            if (currentPolyline != null) currentPolyline.remove();
-            targetPkmn = null;
+            apagarRota();
         }catch (Exception e){
             Log.e("LimparMarker","ERRO: " + e.getMessage());
         }
@@ -901,6 +947,8 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
 
     @Override
     public void onTaskDone(Object... values) {
+        // A rota foi apagada enquanto era calculada
+        if (alvoDaRota == null || map == null) return;
         if(currentPolyline!=null) {
             currentPolyline.remove();
         }

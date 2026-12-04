@@ -275,7 +275,7 @@ public final class SorteioDeAparicoes {
                 + " | total de tickets=" + formatar(totalTickets(urna)));
     }
 
-    // Taxa -> multiplicador de tickets: 100 = 1×, 500 = 5×. Valor inválido ou abaixo de 100 vira 1×.
+    // Taxa -> multiplicador de tickets: 100 = 1× ... 10000 = 100× (limite do painel). Valor inválido ou abaixo de 100 vira 1×.
     public static double multiplicadorDaTaxa(double taxa) {
         if (Double.isNaN(taxa) || Double.isInfinite(taxa)) return 1;
         return Math.max(1, taxa / 100.0);

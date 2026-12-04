@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sombra suave no rodapé do mapa, atrás do menu flutuante (escuro embaixo, transparente em cima) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="90"
+        android:startColor="#73000000"
+        android:centerColor="#26000000"
+        android:endColor="#00000000" />
+</shape>

@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 
 import okhttp3.MultipartBody;
 import okhttp3.RequestBody;
+import okhttp3.ResponseBody;
 
 import retrofit2.Call;
 import retrofit2.http.GET;
@@ -15,6 +16,7 @@ import retrofit2.http.POST;
 import retrofit2.http.Part;
 import retrofit2.http.Path;
 import retrofit2.http.Body;
+import retrofit2.http.Query;
 
 public interface BackendApi {
 
@@ -108,6 +110,11 @@ public interface BackendApi {
     Call<RespostaOvos> registrarCaminhada(@Body JsonObject caminhada);
 
     // Relatos VGI aprovados: só idReport, espécie e coordenadas (sem foto e sem autor)
+    // Rota a pé até um animal ou UFVStop (origem e destino como "lat,lng"). O servidor consulta
+    // a API Directions do Google e devolve o JSON dela sem alterações; a chave fica só no servidor.
+    @GET("api/rotas")
+    Call<ResponseBody> getRota(@Query("origem") String origem, @Query("destino") String destino);
+
     @GET("api/vgi/aprovados")
     Call<List<RelatoAprovado>> getRelatosAprovados();
 }

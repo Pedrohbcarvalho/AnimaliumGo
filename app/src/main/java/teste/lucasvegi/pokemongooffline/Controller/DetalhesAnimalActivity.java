@@ -15,6 +15,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 import teste.lucasvegi.pokemongooffline.Model.Animal;
+import teste.lucasvegi.pokemongooffline.Model.DadosDoJogo;
 import teste.lucasvegi.pokemongooffline.Model.RetrofitClient;
 import teste.lucasvegi.pokemongooffline.R;
 import teste.lucasvegi.pokemongooffline.Util.ImagemRemotaUtil;
@@ -59,6 +60,14 @@ public class DetalhesAnimalActivity extends Activity {
             @Override
             public void onFailure(Call<Animal> call, Throwable t) {
                 Log.e("ANIMAL_DETALHES", "Falha de conexão: " + t.getMessage());
+                // Sem conexão: usa a espécie do catálogo guardado no aparelho, se houver
+                Animal guardado = DadosDoJogo.getInstance().buscarAnimal(idAnimal);
+                if (guardado != null) {
+                    preencherTela(guardado);
+                    findViewById(R.id.progressCarregando).setVisibility(View.GONE);
+                    findViewById(R.id.scrollConteudo).setVisibility(View.VISIBLE);
+                    return;
+                }
                 Toast.makeText(DetalhesAnimalActivity.this, "Falha de conexão", Toast.LENGTH_SHORT).show();
                 finish();
             }
@@ -69,13 +78,13 @@ public class DetalhesAnimalActivity extends Activity {
         ((TextView) findViewById(R.id.txtNomePopular)).setText(animal.getNomePopular());
         ((TextView) findViewById(R.id.txtNomeCientifico)).setText(animal.getNomeCientifico());
 
-        preencherLinha(R.id.pilulaTamanho, R.drawable.ic_straighten, "Tamanho", animal.getTamanhoMedio());
-        preencherLinha(R.id.pilulaPeso, R.drawable.ic_scale, "Peso", animal.getPesoMedio());
+        preencherLinha(R.id.pilulaTamanho, R.drawable.ic_straighten, "Tamanho", informado(animal.getTamanhoMedio()));
+        preencherLinha(R.id.pilulaPeso, R.drawable.ic_scale, "Peso", informado(animal.getPesoMedio()));
 
         String habito = animal.getHabito() != null ? animal.getHabito().replace("/", ", ") : null;
 
         preencherLinha(R.id.linhaClasse, R.drawable.ic_pets, "Classe", animal.getClasseAnimal());
-        preencherLinha(R.id.linhaSubordem, R.drawable.ic_account_tree, "Subordem", animal.getSubordem());
+        preencherLinha(R.id.linhaOrdem, R.drawable.ic_account_tree, "Ordem", animal.getOrdem());
         preencherLinha(R.id.linhaFamilia, R.drawable.ic_category, "Família", animal.getFamilia());
         preencherLinha(R.id.linhaHabitat, R.drawable.ic_forest, "Habitat", animal.getHabitat());
         preencherLinha(R.id.linhaPericulosidade, R.drawable.ic_warning, "Periculosidade", animal.getPericulosidade());
@@ -90,6 +99,11 @@ public class DetalhesAnimalActivity extends Activity {
     }
 
     // Preenche uma linha (ou pílula). Se o valor não existir, a linha some sem deixar espaço.
+    // Tamanho e peso "0" marcam dado não informado na planilha: a linha fica oculta
+    private String informado(String valor) {
+        return valor != null && valor.trim().equals("0") ? null : valor;
+    }
+
     private void preencherLinha(int idLinha, int icone, String rotulo, String valor) {
         View linha = findViewById(idLinha);
         if (valor == null || valor.trim().isEmpty()) {

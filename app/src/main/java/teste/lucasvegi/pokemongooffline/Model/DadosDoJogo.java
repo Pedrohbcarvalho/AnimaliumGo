@@ -24,6 +24,9 @@ import teste.lucasvegi.pokemongooffline.Util.BancoDadosSingleton;
 // Fluxo: ao abrir o mapa, carregarDoBanco() traz a última versão guardada e, em seguida,
 // baixarDoServidor() busca a versão atual. Cada parte é atualizada de forma independente:
 // se uma rota falhar, aquela parte continua com a versão guardada.
+//
+// A mesma tabela guarda também a cópia do Diário de cada jogador (salvarDiario/lerDiario),
+// mostrada quando o Diário é aberto sem conexão.
 public final class DadosDoJogo {
 
     private static final String TAG = "DADOS_JOGO";
@@ -32,6 +35,8 @@ public final class DadosDoJogo {
     private static final String CHAVE_ANIMAIS = "animais";
     private static final String CHAVE_EVENTOS = "eventos";
     private static final String CHAVE_RELATOS = "relatos_aprovados";
+    // Uma cópia do Diário por conta: duas contas no mesmo aparelho não veem o Diário uma da outra
+    private static final String PREFIXO_DIARIO = "diario_";
 
     private static final Type TIPO_ANIMAIS = new TypeToken<List<Animal>>() {}.getType();
     private static final Type TIPO_EVENTOS = new TypeToken<List<Evento>>() {}.getType();
@@ -60,6 +65,35 @@ public final class DadosDoJogo {
     // Sem espécies não há o que sortear (eventos e relatos sozinhos não bastam)
     public boolean temDados() {
         return !animais.isEmpty();
+    }
+
+    // Espécie do catálogo guardado (ficha da espécie sem conexão). null se não estiver nele.
+    public Animal buscarAnimal(int idAnimal) {
+        if (animais.isEmpty()) carregarDoBanco();
+        for (Animal a : animais) {
+            if (a.getId() == idAnimal) return a;
+        }
+        return null;
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Diário (cópia local, por conta)
+    // ---------------------------------------------------------------------------------------
+
+    public void salvarDiario(String login, List<Animal> diario) {
+        if (login == null || diario == null) return;
+        salvarNoBanco(PREFIXO_DIARIO + login, diario);
+    }
+
+    // null se o Diário desta conta nunca foi salvo no aparelho
+    public List<Animal> lerDiario(String login) {
+        if (login == null) return null;
+        return lerDoBanco(PREFIXO_DIARIO + login, TIPO_ANIMAIS);
+    }
+
+    // "04/12 14:03": quando a cópia do Diário foi salva
+    public String dataDoDiario(String login) {
+        return dataSalva(PREFIXO_DIARIO + login);
     }
 
     // ---------------------------------------------------------------------------------------

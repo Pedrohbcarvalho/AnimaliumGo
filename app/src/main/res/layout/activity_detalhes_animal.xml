@@ -155,7 +155,7 @@
                 </LinearLayout>
 
                 <include android:id="@+id/linhaClasse" layout="@layout/item_ficha_animal" />
-                <include android:id="@+id/linhaSubordem" layout="@layout/item_ficha_animal" />
+                <include android:id="@+id/linhaOrdem" layout="@layout/item_ficha_animal" />
                 <include android:id="@+id/linhaFamilia" layout="@layout/item_ficha_animal" />
                 <include android:id="@+id/linhaHabitat" layout="@layout/item_ficha_animal" />
                 <include android:id="@+id/linhaPericulosidade" layout="@layout/item_ficha_animal" />

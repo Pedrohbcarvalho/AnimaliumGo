@@ -38,6 +38,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import teste.lucasvegi.pokemongooffline.Util.BancoDadosSingleton;
 import teste.lucasvegi.pokemongooffline.Util.MyApp;
+import teste.lucasvegi.pokemongooffline.Util.ClimaAtual;
 import teste.lucasvegi.pokemongooffline.Util.NearbySearch;
 import teste.lucasvegi.pokemongooffline.Util.RandomUtil;
 import teste.lucasvegi.pokemongooffline.Util.TimeUtil;
@@ -641,7 +642,7 @@ public final class ControladoraFachadaSingleton {
         }
     }
 
-    // Spawn de animais reais: o sorteio (habitat + VGI + hábito/horário + eventos) é feito no
+    // Spawn de animais reais: o sorteio (habitat + VGI + hábito/horário + chuva + eventos) é feito no
     // próprio aparelho por SorteioDeAparicoes, com os dados guardados pelo DadosDoJogo. Os logs
     // da tag SPAWN_LOCAL explicam quem foi puxado/rejeitado e por quê. Aqui o app só espalha os
     // animais sorteados dentro da caixa ao redor do jogador.
@@ -662,8 +663,11 @@ public final class ControladoraFachadaSingleton {
             return;
         }
 
+        // Open-Meteo (resultado reaproveitado por 15 min); sem conexão, considera que não chove
+        boolean chovendo = ClimaAtual.estaChovendo(latitude, longitude);
+
         List<Animal> animais = SorteioDeAparicoes.sortear(latitude, longitude, 10, System.currentTimeMillis(),
-                dados.getAnimais(), dados.getEventos(), dados.getRelatosAprovados(),
+                chovendo, dados.getAnimais(), dados.getEventos(), dados.getRelatosAprovados(),
                 msg -> Log.d("SPAWN_LOCAL", msg));
 
         Aparecimento[] novos = new Aparecimento[animais.size()];

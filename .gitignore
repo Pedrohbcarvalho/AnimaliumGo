@@ -98,3 +98,5 @@ REFATORACAO_LOG.md
 _refactor_backup/
 codigo-completo-android.txt
 tools/
+# Chaves do Google (Maps e Places)
+chaves.properties

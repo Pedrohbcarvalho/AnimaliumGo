@@ -703,13 +703,15 @@ public final class ControladoraFachadaSingleton {
         }
     }
 
-    // Substitui o conjunto pela lista completa vinda do servidor (Diário ou carga inicial)
+    // Substitui o conjunto pela lista completa vinda do servidor (Diário ou carga inicial) e
+    // guarda a cópia local do Diário, usada no Diário e no relato VGI quando não há conexão
     public void setIdsAnimaisCapturados(List<Animal> capturados) {
         synchronized (animaisCapturados) {
             animaisCapturados.clear();
             for (Animal a : capturados) animaisCapturados.put(a.getId(), a);
         }
         capturasCarregadas = true;
+        DadosDoJogo.getInstance().salvarDiario(TokenManager.getLogin(MyApp.getAppContext()), capturados);
         Log.d("CAPTURAS", "Espécies já obtidas: " + capturados.size());
     }
 
@@ -743,6 +745,10 @@ public final class ControladoraFachadaSingleton {
                 com.google.gson.JsonObject resposta = response.body();
                 if (response.isSuccessful() && resposta != null) {
                     animaisCapturados.put(animal.getId(), animal);
+                    // Só com a lista completa carregada; senão a cópia seria trocada por uma parcial
+                    if (capturasCarregadas) {
+                        DadosDoJogo.getInstance().salvarDiario(TokenManager.getLogin(MyApp.getAppContext()), getAnimaisCapturados());
+                    }
                     if (resposta.has("progresso") && resposta.get("progresso").isJsonObject()) {
                         com.google.gson.JsonObject p = resposta.getAsJsonObject("progresso");
                         salvarProgressoLocal(p.get("xp").getAsInt(), p.get("nivel").getAsInt());

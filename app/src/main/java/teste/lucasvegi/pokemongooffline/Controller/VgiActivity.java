@@ -36,9 +36,11 @@ import retrofit2.Callback;
 import retrofit2.Response;
 import teste.lucasvegi.pokemongooffline.Model.Animal;
 import teste.lucasvegi.pokemongooffline.Model.ControladoraFachadaSingleton;
+import teste.lucasvegi.pokemongooffline.Model.DadosDoJogo;
 import teste.lucasvegi.pokemongooffline.Model.RetrofitClient;
 import teste.lucasvegi.pokemongooffline.Model.SincronizadorVgi;
 import teste.lucasvegi.pokemongooffline.Util.BitmapUtil;
+import teste.lucasvegi.pokemongooffline.Util.TokenManager;
 import teste.lucasvegi.pokemongooffline.R;
 import teste.lucasvegi.pokemongooffline.Util.ViewUnitsUtil;
 import teste.lucasvegi.pokemongooffline.View.AdapterBuscaEspecie;
@@ -403,16 +405,28 @@ public class VgiActivity extends Activity {
                     exibirAnimaisNaLista(response.body());
                 } else {
                     Log.e("VGI", "Erro ao carregar as espécies obtidas: HTTP " + response.code());
-                    avisarFalhaAoCarregarEspecies();
+                    exibirCopiaDoDiarioOuAvisar();
                 }
             }
 
             @Override
             public void onFailure(Call<List<Animal>> call, Throwable t) {
                 Log.e("VGI", "Falha ao carregar as espécies obtidas: " + t.getMessage());
-                avisarFalhaAoCarregarEspecies();
+                exibirCopiaDoDiarioOuAvisar();
             }
         });
+    }
+
+    // Sem resposta do servidor (ex.: app aberto num local sem internet): lista as espécies da
+    // cópia do Diário guardada no aparelho. Sem cópia, avisa.
+    private void exibirCopiaDoDiarioOuAvisar() {
+        List<Animal> copia = DadosDoJogo.getInstance().lerDiario(TokenManager.getLogin(this));
+        if (copia != null) {
+            Log.d("VGI", "Sem conexão: usando a cópia local do Diário (" + copia.size() + " espécies)");
+            exibirAnimaisNaLista(copia);
+        } else {
+            avisarFalhaAoCarregarEspecies();
+        }
     }
 
     private void avisarFalhaAoCarregarEspecies() {

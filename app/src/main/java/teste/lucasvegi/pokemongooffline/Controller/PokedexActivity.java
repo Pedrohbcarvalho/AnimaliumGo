@@ -49,9 +49,8 @@ public class PokedexActivity extends Activity implements AdapterView.OnItemClick
 
                     if (response.isSuccessful() && response.body() != null) {
                         List<Animal> animais = response.body();
-                        // Aproveita para atualizar o "novo"/"conhecido" da tela de captura
+                        // Aproveita para atualizar o "novo"/"conhecido" da tela de captura (e a cópia local)
                         ControladoraFachadaSingleton.getInstance().setIdsAnimaisCapturados(animais);
-                        DadosDoJogo.getInstance().salvarDiario(loginAtual(), animais);
                         txtTotal.setText("Animais registrados: " + animais.size());
                         listView.setAdapter(new AdapterPokedex(animais, PokedexActivity.this));
                     } else {

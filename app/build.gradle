@@ -10,7 +10,11 @@ if (arquivoChaves.exists()) {
 }
 
 android {
+    namespace 'teste.lucasvegi.pokemongooffline'
     compileSdkVersion 28
+    buildFeatures {
+        buildConfig true
+    }
     defaultConfig {
         applicationId 'teste.lucasvegi.pokemongooffline'
         minSdkVersion 24
@@ -25,7 +29,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
     productFlavors {

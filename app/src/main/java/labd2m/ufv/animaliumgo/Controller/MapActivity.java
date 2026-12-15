@@ -566,7 +566,9 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
                 }
             }
             case LOCATION_PERMISSION: {
-                if (grantResults.length > 1 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                // FINE ou só COARSE (Android 12+: o jogador pode escolher localização aproximada)
+                if (grantResults.length > 1 && (grantResults[0] == PackageManager.PERMISSION_GRANTED
+                        || grantResults[1] == PackageManager.PERMISSION_GRANTED)) {
                     configuraCriterioLocation();
                     iniciaGeolocation(this);
                     if(map != null)

@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -21,6 +22,7 @@ import android.widget.ListView;
 import android.widget.Toast;
 
 import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -39,6 +41,7 @@ public class TrocaListaUsuariosActivity extends Activity implements AdapterView.
     private static final String TAG = "TROCA";
     private static final int REQUEST_VISIVEL = 1;
     private static final int REQUEST_LOCALIZACAO = 2;
+    private static final int REQUEST_BLUETOOTH = 3;
     // Tempo em que o aparelho fica visível para os outros jogadores
     private static final int SEGUNDOS_VISIVEL = 300;
 
@@ -74,14 +77,39 @@ public class TrocaListaUsuariosActivity extends Activity implements AdapterView.
         filtro.addAction(BluetoothDevice.ACTION_FOUND);
         filtro.addAction(BluetoothAdapter.ACTION_DISCOVERY_STARTED);
         filtro.addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED);
-        registerReceiver(receiver, filtro);
+        // EXPORTED: os avisos da busca Bluetooth vêm do sistema, não do próprio app
+        ContextCompat.registerReceiver(this, receiver, filtro, ContextCompat.RECEIVER_EXPORTED);
         receptorRegistrado = true;
 
-        // Pede para o aparelho ficar visível: liga o Bluetooth se preciso e permite que o outro
-        // jogador encontre este celular na busca
+        // Android 12+: o Bluetooth tem permissões próprias, pedidas antes de qualquer uso
+        if (temPermissoesBluetooth()) {
+            pedirVisibilidade();
+        } else {
+            ActivityCompat.requestPermissions(this, permissoesBluetooth(), REQUEST_BLUETOOTH);
+        }
+    }
+
+    // Pede para o aparelho ficar visível: liga o Bluetooth se preciso e permite que o outro
+    // jogador encontre este celular na busca
+    private void pedirVisibilidade() {
         Intent visivel = new Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE);
         visivel.putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, SEGUNDOS_VISIVEL);
         startActivityForResult(visivel, REQUEST_VISIVEL);
+    }
+
+    // No Android 11 ou anterior não há permissão de Bluetooth em tempo de execução
+    private static String[] permissoesBluetooth() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return new String[0];
+        return new String[]{Manifest.permission.BLUETOOTH_SCAN,
+                Manifest.permission.BLUETOOTH_CONNECT,
+                Manifest.permission.BLUETOOTH_ADVERTISE};
+    }
+
+    private boolean temPermissoesBluetooth() {
+        for (String p : permissoesBluetooth()) {
+            if (ActivityCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) return false;
+        }
+        return true;
     }
 
     @Override
@@ -140,11 +168,13 @@ public class TrocaListaUsuariosActivity extends Activity implements AdapterView.
     };
 
     public void updateBT(View v) {
-        // A busca por aparelhos exige a permissão de localização (Android 6+)
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+        // Android 6 a 11: a busca por aparelhos exige a permissão de localização.
+        // No 12+ a BLUETOOTH_SCAN (neverForLocation) já basta.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                && ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, REQUEST_LOCALIZACAO);
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION}, REQUEST_LOCALIZACAO);
             return;
         }
         if (!bluetoothAdapter.isEnabled()) {
@@ -165,6 +195,16 @@ public class TrocaListaUsuariosActivity extends Activity implements AdapterView.
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_BLUETOOTH) {
+            if (temPermissoesBluetooth()) {
+                pedirVisibilidade();
+            } else {
+                Toast.makeText(this, "A troca precisa da permissão de dispositivos próximos (Bluetooth).",
+                        Toast.LENGTH_LONG).show();
+                finish();
+            }
+            return;
+        }
         if (requestCode != REQUEST_LOCALIZACAO) return;
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             updateBT(null);
@@ -181,7 +221,10 @@ public class TrocaListaUsuariosActivity extends Activity implements AdapterView.
     @Override
     protected void onDestroy() {
         if (receptorRegistrado) unregisterReceiver(receiver);
-        if (bluetoothAdapter != null && bluetoothAdapter.isDiscovering()) bluetoothAdapter.cancelDiscovery();
+        // Sem a permissão (Android 12+ e o jogador negou), mexer na busca lançaria SecurityException
+        if (bluetoothAdapter != null && temPermissoesBluetooth() && bluetoothAdapter.isDiscovering()) {
+            bluetoothAdapter.cancelDiscovery();
+        }
         if (acceptThread != null) acceptThread.cancel();
         super.onDestroy();
     }

@@ -4,12 +4,14 @@ import android.app.Activity;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.BitmapFactory;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.window.OnBackInvokedDispatcher;
 
 import java.util.Calendar;
 import java.util.Date;
@@ -64,19 +66,26 @@ public class UfvstopActivity extends Activity {
             imgPokestopIcon.setImageBitmap(BitmapFactory.decodeByteArray(byteArray, 0, byteArray.length));
         tempoPkstop = pokestop.getUltimoAcesso();
         cTradutor.close();
+
+        // Android 13+: o gesto/botão voltar passa por aqui (no 16 o onBackPressed não é mais chamado)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::voltarAoMapa);
+        }
     }
 
     public void clickReturnBtn(View btnReturn){
-        Intent it = new Intent(this, MapActivity.class);
-        it.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-        it.putExtra("tempo", tempoPkstop);
-        it.putExtra("pokestop", Pkstp);
-        startActivity(it);
-        finish();
+        voltarAoMapa();
     }
 
+    // Android 7 a 15 (no 16, com o voltar preditivo, quem chama é o callback registrado no onCreate)
     @Override
     public void onBackPressed() {
+        voltarAoMapa();
+    }
+
+    // Leva de volta ao mapa a hora da última interação, para ele atualizar o ícone do UFVStop
+    private void voltarAoMapa() {
         Intent it = new Intent(this, MapActivity.class);
         it.putExtra("tempo", tempoPkstop);
         it.putExtra("pokestop", Pkstp);

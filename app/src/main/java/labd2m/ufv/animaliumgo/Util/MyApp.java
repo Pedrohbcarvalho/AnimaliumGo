@@ -28,6 +28,9 @@ public class MyApp extends Application {
         }
 
         MyApp.context = getApplicationContext();
+
+        // Android 15+: conteúdo fora de baixo das barras do sistema, em todas as telas
+        InsetsUtil.registrar(this);
     }
 
     public static Context getAppContext() {

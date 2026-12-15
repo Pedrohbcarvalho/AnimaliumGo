@@ -53,7 +53,9 @@ public class SplashActivity extends Activity {
 
         configuraViewInicio();
         if (ActivityCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED && ActivityCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)
-            ActivityCompat.requestPermissions(this, new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION},LOCATION_PERMISSION);
+            // Android 12+: FINE e COARSE juntas (o jogador pode escolher "aproximada")
+            ActivityCompat.requestPermissions(this, new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_PERMISSION);
         else {
             iniciarPreSorteio();
             configuraSomAbertura();
@@ -210,7 +212,7 @@ public class SplashActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         switch (requestCode){
             case LOCATION_PERMISSION: {
-                if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                if (algumaConcedida(grantResults)) {
                     Toast.makeText(this, "Permissão concedida", 5000);
                     Log.d("PERMISSAO", "DEIXOU USAR CAMERA");
                     permissao_local=true;
@@ -225,5 +227,13 @@ public class SplashActivity extends Activity {
                 }
             }
         }
+    }
+
+    // A localização aproximada (só COARSE) também serve para o jogo
+    private static boolean algumaConcedida(int[] grantResults) {
+        for (int r : grantResults) {
+            if (r == PackageManager.PERMISSION_GRANTED) return true;
+        }
+        return false;
     }
 }

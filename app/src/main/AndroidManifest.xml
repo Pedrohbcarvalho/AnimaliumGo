@@ -27,13 +27,19 @@
     <uses-permission android:name="android.permission.READ_PROFILE" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
 
-    <!-- Bluetooth permissions: used for exchanging pokemons -->
-    <uses-permission android:name="android.permission.BLUETOOTH" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <!-- Bluetooth: troca de espécies entre jogadores -->
+    <!-- Android 11 ou anterior -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <!-- Android 12+: pedidas em tempo de execução na TrocaListaUsuariosActivity -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
 
     <!-- Importante para recuperar o context de forma estática -->
     <application
         android:name=".Util.MyApp"
+        android:appCategory="game"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -42,6 +48,7 @@
         android:usesCleartextTraffic="true">
         <activity
             android:name=".Controller.UfvstopActivity"
+            android:exported="false"
             android:screenOrientation="portrait"
             android:theme="@style/AppTheme.NoActionBar"
             ></activity>
@@ -52,6 +59,7 @@
 
         <activity
             android:name=".Controller.CapturaActivity"
+            android:exported="false"
             android:label="@string/app_name"
             android:screenOrientation="portrait" >
         </activity>
@@ -59,15 +67,18 @@
 
         <activity
             android:name=".Controller.TrocaListaAnimaisActivity"
+            android:exported="false"
             android:label="@string/app_name"
             android:screenOrientation="portrait" >
         </activity>
 
         <activity
             android:name=".Controller.MapActivity"
+            android:exported="false"
             android:screenOrientation="portrait"></activity>
         <activity
             android:name=".Controller.SplashActivity"
+            android:exported="true"
             android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -77,41 +88,51 @@
         </activity>
         <activity
             android:name=".Controller.LoginActivity"
+            android:exported="false"
             android:screenOrientation="portrait" >
         </activity>
         <activity
             android:name=".Controller.CadastrarActivity"
+            android:exported="false"
             android:screenOrientation="portrait">
         </activity>
         <activity
             android:name=".Controller.PerfilActivity"
+            android:exported="false"
             android:screenOrientation="portrait">
         </activity>
         <activity
             android:name=".Controller.DiarioActivity"
+            android:exported="false"
             android:screenOrientation="portrait">
         </activity>
         <activity
             android:name=".Controller.OvosActivity"
+            android:exported="false"
             android:screenOrientation="portrait">
         </activity>
         <activity
             android:name=".Controller.TrocaListaUsuariosActivity"
+            android:exported="false"
             android:screenOrientation="portrait">
         </activity>
         <activity
             android:name=".Controller.MapCapturasActivity"
+            android:exported="false"
             android:screenOrientation="portrait"></activity>
         <!-- adjustPan: o teclado não empurra o botão "Enviar para análise" para cima -->
         <activity android:name=".Controller.VgiActivity"
+            android:exported="false"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustPan|stateHidden"></activity>
         <activity
             android:name=".Controller.DetalhesAnimalActivity"
+            android:exported="false"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.AppCompat.Light.NoActionBar"></activity>
         <activity
             android:name=".Controller.MinhasContribuicoesVgiActivity"
+            android:exported="false"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:theme="@style/Theme.AppCompat.Light.NoActionBar"></activity>

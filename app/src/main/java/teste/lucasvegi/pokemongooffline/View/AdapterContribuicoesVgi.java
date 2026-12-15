@@ -23,6 +23,8 @@ public class AdapterContribuicoesVgi extends BaseAdapter {
 
     // Mesmo valor exibido no painel web (VGI_APPROVED_XP no frontend)
     public static final int XP_APROVADO = 200;
+    // XP perdido quando o relato é rejeitado (vgiRejeitado no backend, VGI_REJECTED_XP_LOSS no frontend)
+    public static final int XP_REJEITADO = 200;
 
     private final List<ReportVgi> relatos;
     private final Activity activity;
@@ -77,12 +79,13 @@ public class AdapterContribuicoesVgi extends BaseAdapter {
         int cor, icone;
         String texto;
         boolean aprovado = "Aprovado".equalsIgnoreCase(status);
+        boolean rejeitado = "Rejeitado".equalsIgnoreCase(status);
 
         if (aprovado) {
             cor = activity.getColor(R.color.primary);
             icone = R.drawable.ic_verified;
             texto = "Aprovado";
-        } else if ("Rejeitado".equalsIgnoreCase(status)) {
+        } else if (rejeitado) {
             cor = activity.getColor(R.color.tertiary);
             icone = R.drawable.ic_cancel;
             texto = "Não Aprovado";
@@ -97,14 +100,20 @@ public class AdapterContribuicoesVgi extends BaseAdapter {
         holder.iconeStatus.setColorFilter(Color.WHITE);
         holder.txtStatus.setText(texto);
 
-        holder.badgeXp.setVisibility(aprovado ? View.VISIBLE : View.GONE);
-        holder.txtXp.setText("+" + XP_APROVADO + " XP");
+        // Pílula de XP: +200 (verde) no aprovado, -200 (vermelho) no rejeitado, nenhuma no pendente
+        holder.badgeXp.setVisibility(aprovado || rejeitado ? View.VISIBLE : View.GONE);
+        if (aprovado || rejeitado) {
+            int corXp = activity.getColor(aprovado ? R.color.xp_texto : R.color.xp_perda);
+            holder.txtXp.setText(aprovado ? "+" + XP_APROVADO + " XP" : "-" + XP_REJEITADO + " XP");
+            holder.txtXp.setTextColor(corXp);
+            holder.iconeXp.setImageTintList(ColorStateList.valueOf(corXp));
+        }
     }
 
     private static class ViewHolder {
         final NetworkImageView foto;
         final View tagStatus, badgeXp;
-        final ImageView iconeStatus;
+        final ImageView iconeStatus, iconeXp;
         final TextView txtStatus, txtXp, nomePopular, nomeCientifico;
 
         ViewHolder(View v) {
@@ -114,6 +123,7 @@ public class AdapterContribuicoesVgi extends BaseAdapter {
             iconeStatus = v.findViewById(R.id.imgIconeStatus);
             txtStatus = v.findViewById(R.id.txtStatus);
             txtXp = v.findViewById(R.id.txtXp);
+            iconeXp = v.findViewById(R.id.imgXp);
             nomePopular = v.findViewById(R.id.txtNomePopular);
             nomeCientifico = v.findViewById(R.id.txtNomeCientifico);
 

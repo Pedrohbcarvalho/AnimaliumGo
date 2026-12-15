@@ -37,7 +37,7 @@ import labd2m.ufv.animaliumgo.Util.ImagemRemotaUtil;
 import labd2m.ufv.animaliumgo.Util.MyApp;
 import labd2m.ufv.animaliumgo.Util.RedeUtil;
 import labd2m.ufv.animaliumgo.Util.ViewUnitsUtil;
-import labd2m.ufv.animaliumgo.View.AdapterTrocaPokemonsList;
+import labd2m.ufv.animaliumgo.View.AdapterTrocaAnimais;
 
 // Troca de espécies do Diário entre dois jogadores conectados por Bluetooth.
 // Quem oferece CONTINUA com a espécie (o Diário é um catálogo). Quando os dois aceitam, cada
@@ -48,7 +48,7 @@ import labd2m.ufv.animaliumgo.View.AdapterTrocaPokemonsList;
 //   OLA <idUsuario>     identifica o jogador no servidor (enviado ao conectar)
 //   OFERTA <idAnimal>   espécie oferecida (trocar a oferta desfaz os "aceito")
 //   ACEITO / RECUSO
-public class TrocaListaPokemonActivity extends Activity implements AdapterView.OnItemClickListener {
+public class TrocaListaAnimaisActivity extends Activity implements AdapterView.OnItemClickListener {
 
     private static final String TAG = "TROCA";
     private static final int LADO_FOTO_DP = 80;
@@ -57,7 +57,7 @@ public class TrocaListaPokemonActivity extends Activity implements AdapterView.O
     private ConnectedThread connectedThread;
 
     private final List<Animal> minhasEspecies = new ArrayList<>();
-    private AdapterTrocaPokemonsList adapterEspecies;
+    private AdapterTrocaAnimais adapterEspecies;
 
     private String meuId;
     private String idParceiro;
@@ -75,7 +75,7 @@ public class TrocaListaPokemonActivity extends Activity implements AdapterView.O
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_troca_lista_pokemons);
+        setContentView(R.layout.activity_troca_lista_animais);
 
         aceitar = (Button) findViewById(R.id.botaoAceitar);
         rejeitar = (Button) findViewById(R.id.botaoRejeitar);
@@ -84,7 +84,7 @@ public class TrocaListaPokemonActivity extends Activity implements AdapterView.O
         rejeitar.setEnabled(false);
 
         minhasEspecies.addAll(ControladoraFachadaSingleton.getInstance().getAnimaisCapturados());
-        adapterEspecies = new AdapterTrocaPokemonsList(minhasEspecies, this);
+        adapterEspecies = new AdapterTrocaAnimais(minhasEspecies, this);
         ListView listView = (ListView) findViewById(R.id.listaTrocaPokemons);
         listView.setAdapter(adapterEspecies);
         listView.setOnItemClickListener(this);

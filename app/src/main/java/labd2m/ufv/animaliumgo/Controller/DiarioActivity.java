@@ -22,19 +22,19 @@ import labd2m.ufv.animaliumgo.Model.DadosDoJogo;
 import labd2m.ufv.animaliumgo.Model.RetrofitClient;
 import labd2m.ufv.animaliumgo.Model.Usuario;
 import labd2m.ufv.animaliumgo.R;
-import labd2m.ufv.animaliumgo.View.AdapterPokedex;
+import labd2m.ufv.animaliumgo.View.AdapterDiario;
 
 // Diário do jogador (antiga Pokédex): lista os animais que ele já obteve, vindos do servidor.
 // Cada carregamento guarda uma cópia no aparelho (DadosDoJogo); sem conexão, a cópia é exibida.
 // Toque simples em um item abre a ficha do animal (DetalhesAnimalActivity).
-public class PokedexActivity extends Activity implements AdapterView.OnItemClickListener{
+public class DiarioActivity extends Activity implements AdapterView.OnItemClickListener{
 
     private MediaPlayer mediaPlayer;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_pokedex);
+        setContentView(R.layout.activity_diario);
 
         try {
             final TextView txtTotal = (TextView) findViewById(R.id.txtPokedexTotal);
@@ -52,7 +52,7 @@ public class PokedexActivity extends Activity implements AdapterView.OnItemClick
                         // Aproveita para atualizar o "novo"/"conhecido" da tela de captura (e a cópia local)
                         ControladoraFachadaSingleton.getInstance().setIdsAnimaisCapturados(animais);
                         txtTotal.setText("Animais registrados: " + animais.size());
-                        listView.setAdapter(new AdapterPokedex(animais, PokedexActivity.this));
+                        listView.setAdapter(new AdapterDiario(animais, DiarioActivity.this));
                     } else {
                         Log.e("DIARIO", "Erro ao carregar o diário: HTTP " + response.code());
                         mostrarCopiaGuardada(txtTotal, listView);
@@ -86,7 +86,7 @@ public class PokedexActivity extends Activity implements AdapterView.OnItemClick
         }
         Log.d("DIARIO", "Mostrando a cópia local do diário (" + copia.size() + " espécies)");
         txtTotal.setText("Animais registrados: " + copia.size());
-        listView.setAdapter(new AdapterPokedex(copia, this));
+        listView.setAdapter(new AdapterDiario(copia, this));
         Toast.makeText(this, "Sem conexão. Mostrando o Diário salvo em "
                 + DadosDoJogo.getInstance().dataDoDiario(login) + ".", Toast.LENGTH_LONG).show();
     }

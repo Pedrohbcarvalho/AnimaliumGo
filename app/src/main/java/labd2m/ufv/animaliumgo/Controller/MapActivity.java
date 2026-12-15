@@ -50,10 +50,10 @@ import labd2m.ufv.animaliumgo.Model.Animal;
 import labd2m.ufv.animaliumgo.Model.DadosDoJogo;
 import labd2m.ufv.animaliumgo.Util.CaminhadaOvos;
 import labd2m.ufv.animaliumgo.Util.RedeUtil;
-import labd2m.ufv.animaliumgo.Model.AoCarregarPokestopsListener;
+import labd2m.ufv.animaliumgo.Model.AoCarregarUfvstopsListener;
 import labd2m.ufv.animaliumgo.Model.Aparecimento;
 import labd2m.ufv.animaliumgo.Model.ControladoraFachadaSingleton;
-import labd2m.ufv.animaliumgo.Model.Pokestop;
+import labd2m.ufv.animaliumgo.Model.Ufvstop;
 import labd2m.ufv.animaliumgo.R;
 import labd2m.ufv.animaliumgo.Util.BitmapUtil;
 import labd2m.ufv.animaliumgo.Util.ImagemRemotaUtil;
@@ -105,7 +105,7 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
 
     public List<Aparecimento> aparecimentos;
     public Map<Marker,Aparecimento> aparecimentoMap; //dicionário para ajudar no momento de clicar em pontos
-    public Map<Marker,Pokestop> pokestopMap; //dicionário para ajudar no momento de clicar em pontos
+    public Map<Marker,Ufvstop> pokestopMap; //dicionário para ajudar no momento de clicar em pontos
     public Marker LastPkstopMarker = null;
 
     public Marker LatMin;
@@ -191,7 +191,7 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         aparecimentoMap = new HashMap<Marker, Aparecimento>();
 
         //aloca map de pokestops
-        pokestopMap = new HashMap<Marker, Pokestop>();
+        pokestopMap = new HashMap<Marker, Ufvstop>();
 
         alvoDaRota = null;
 
@@ -286,7 +286,7 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         super.onResume();
         try {
             if (LastPkstopMarker != null && posicaoAtual != null) {
-                Pokestop p = pokestopMap.get(LastPkstopMarker);
+                Ufvstop p = pokestopMap.get(LastPkstopMarker);
                 if (p != null) {
                     // Atualiza o marcador com o estado atualizado do banco
                     LastPkstopMarker.setIcon(getIconeParaUfvstop(p, posicaoAtual));
@@ -505,8 +505,8 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
             } else {
                 if (marker.equals(alvoDaRota)) apagarRota();
                 //Pega o pokestop equivalente ao marcado no mapa e iniciar a tela do pokestop
-                Pokestop pokestop = pokestopMap.get(marker);
-                Intent it = new Intent(this, PokestopActivity.class);
+                Ufvstop pokestop = pokestopMap.get(marker);
+                Intent it = new Intent(this, UfvstopActivity.class);
                 //salvar a imagem e pokestop para recuperacao dos dados na outra activity
                 ByteArrayOutputStream stream = new ByteArrayOutputStream();
                 Bitmap foto = pokestop.getFoto();
@@ -578,7 +578,7 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
 
     public void limparPokestops() {
         try {
-            for (Map.Entry<Marker, Pokestop> entry : pokestopMap.entrySet()) {
+            for (Map.Entry<Marker, Ufvstop> entry : pokestopMap.entrySet()) {
                 Log.d("LimparMarker", "PokeStop: " + entry.getKey().getTitle());
                 entry.getKey().remove();
             }
@@ -594,9 +594,9 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         try {
             if (posicaoAtual == null) return;
 
-            for (Map.Entry<Marker, Pokestop> entry : pokestopMap.entrySet()) {
+            for (Map.Entry<Marker, Ufvstop> entry : pokestopMap.entrySet()) {
                 Marker marker = entry.getKey();
-                Pokestop p = entry.getValue();
+                Ufvstop p = entry.getValue();
 
                 if(marker != null && p != null){
                     marker.setIcon(getIconeParaUfvstop(p, posicaoAtual));
@@ -608,7 +608,7 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         }
     }
 
-    private BitmapDescriptor getIconeParaUfvstop(Pokestop p, Location playerLoc) {
+    private BitmapDescriptor getIconeParaUfvstop(Ufvstop p, Location playerLoc) {
         // Sincroniza com o banco de dados
         ControladoraFachadaSingleton.getInstance().getUltimaInteracao(p);
 
@@ -710,13 +710,13 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         if (eu != null) {
             LatLng posicaoUsuario = eu.getPosition();
 
-            ControladoraFachadaSingleton.getInstance().getPokestops(posicaoUsuario, new AoCarregarPokestopsListener() {
+            ControladoraFachadaSingleton.getInstance().getPokestops(posicaoUsuario, new AoCarregarUfvstopsListener() {
                 @Override
-                public void onPokestopsCarregados(List<Pokestop> lista) {
+                public void onPokestopsCarregados(List<Ufvstop> lista) {
                     // A resposta da rede pode chegar depois que a tela já foi fechada
                     if (isFinishing() || isDestroyed() || map == null) return;
 
-                    for (Pokestop p : lista) {
+                    for (Ufvstop p : lista) {
                         BitmapDescriptor iconeRef = getIconeParaUfvstop(p, posicaoAtual);
 
                         Marker pokestopMarker = map.addMarker(new MarkerOptions()
@@ -832,7 +832,7 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
     public void clickPokedex(View v){
         //Toast.makeText(this,"Pokedex",Toast.LENGTH_SHORT).show();
 
-        Intent it = new Intent(this, PokedexActivity.class);
+        Intent it = new Intent(this, DiarioActivity.class);
         startActivityForResult(it, MENU_POKEDEX);
     }
 

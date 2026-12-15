@@ -19,7 +19,7 @@ import labd2m.ufv.animaliumgo.Util.ViewUnitsUtil;
  * Lista do Diário: só os animais que o jogador já obteve (GET /api/capturas/me).
  * Created by Lucas on 20/12/2016.
  */
-public class AdapterPokedex extends BaseAdapter {
+public class AdapterDiario extends BaseAdapter {
 
     // Miniatura da linha (o ImageView tem 55dp): decodifica pequena, não no tamanho da tela
     private static final int TAMANHO_MINIATURA_DP = 64;
@@ -27,7 +27,7 @@ public class AdapterPokedex extends BaseAdapter {
     private List<Animal> animais;
     private Activity act;
 
-    public AdapterPokedex(List<Animal> animais, Activity act) {
+    public AdapterDiario(List<Animal> animais, Activity act) {
         this.animais = animais;
         this.act = act;
     }
@@ -50,7 +50,7 @@ public class AdapterPokedex extends BaseAdapter {
     @Override
     public View getView(int position, View convertView, ViewGroup parent) {
         View view = convertView != null ? convertView
-                : act.getLayoutInflater().inflate(R.layout.lista_pokedex_personalizada, parent, false);
+                : act.getLayoutInflater().inflate(R.layout.lista_diario, parent, false);
 
         try {
             Animal animal = animais.get(position);

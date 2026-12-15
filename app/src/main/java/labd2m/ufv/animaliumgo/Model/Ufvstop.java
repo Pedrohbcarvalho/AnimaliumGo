@@ -15,7 +15,7 @@ import labd2m.ufv.animaliumgo.R;
 /**
  * Created by Lucas on 02/12/2016.
  */
-public class Pokestop implements Serializable{
+public class Ufvstop implements Serializable{
     private String id;
     private String nome;
     private transient Bitmap foto = null;
@@ -25,11 +25,11 @@ public class Pokestop implements Serializable{
     private Date acesso;
     private boolean disponivel;
 
-    public Pokestop(){
+    public Ufvstop(){
 
     }
 
-    public Pokestop(String ID, String Name) {
+    public Ufvstop(String ID, String Name) {
         this.id = ID;
         this.nome = Name;
         //this.foto = Photo;

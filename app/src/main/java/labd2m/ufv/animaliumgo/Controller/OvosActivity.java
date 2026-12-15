@@ -141,9 +141,9 @@ public class OvosActivity extends Activity {
         if (qtd == 0) return;
 
         int layoutId, raizId;
-        if (qtd == 1) { layoutId = R.layout.toast_pkmn_chocado; raizId = R.id.toast_pkmn_chocado; }
-        else if (qtd == 2) { layoutId = R.layout.toast_pkmn_chocado2; raizId = R.id.toast_pkmn_chocado2; }
-        else { layoutId = R.layout.toast_pkmn_chocado3; raizId = R.id.toast_pkmn_chocado3; }
+        if (qtd == 1) { layoutId = R.layout.toast_animal_chocado; raizId = R.id.toast_animal_chocado; }
+        else if (qtd == 2) { layoutId = R.layout.toast_animal_chocado2; raizId = R.id.toast_animal_chocado2; }
+        else { layoutId = R.layout.toast_animal_chocado3; raizId = R.id.toast_animal_chocado3; }
 
         View layout = getLayoutInflater().inflate(layoutId, (ViewGroup) findViewById(raizId));
 

@@ -15,27 +15,27 @@ import java.util.Calendar;
 import java.util.Date;
 
 import labd2m.ufv.animaliumgo.Model.ControladoraFachadaSingleton;
-import labd2m.ufv.animaliumgo.Model.InteracaoPokestop;
+import labd2m.ufv.animaliumgo.Model.InteracaoUfvstop;
 import labd2m.ufv.animaliumgo.Model.Ovo;
-import labd2m.ufv.animaliumgo.Model.Pokestop;
+import labd2m.ufv.animaliumgo.Model.Ufvstop;
 import labd2m.ufv.animaliumgo.R;
 import labd2m.ufv.animaliumgo.Util.BancoDadosSingleton;
 import labd2m.ufv.animaliumgo.Util.MyApp;
 import labd2m.ufv.animaliumgo.Util.ViewUnitsUtil;
 
-public class PokestopActivity extends Activity {
+public class UfvstopActivity extends Activity {
     private TextView placeName;
     private TextView placeInfo;
     private ImageView imgPokestopIcon;
     private Date tempoPkstop;
-    private Pokestop Pkstp;
+    private Ufvstop Pkstp;
     private boolean Pegou = false;
     public String Portuga;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_pokestop);
+        setContentView(R.layout.activity_ufvstop);
 
         placeName = (TextView) findViewById(R.id.placeName);
         placeInfo = (TextView) findViewById(R.id.placeInfo);
@@ -43,7 +43,7 @@ public class PokestopActivity extends Activity {
         //ContentValues valores = new ContentValues();
         //BancoDadosSingleton.getInstance().inserir("Pokestop",valores);
         Intent it = getIntent();
-        Pokestop pokestop = (Pokestop) it.getSerializableExtra("pokestop");
+        Ufvstop pokestop = (Ufvstop) it.getSerializableExtra("pokestop");
         byte[] byteArray = it.getByteArrayExtra("foto");
         Pkstp = pokestop;
         Cursor cTradutor = BancoDadosSingleton.getInstance().buscar("traducao trad",
@@ -92,7 +92,7 @@ public class PokestopActivity extends Activity {
         Pegou = false;
         Date TempoAtual = Calendar.getInstance().getTime();
 
-        InteracaoPokestop inter = ControladoraFachadaSingleton.getInstance().getUltimaInteracao(Pkstp);
+        InteracaoUfvstop inter = ControladoraFachadaSingleton.getInstance().getUltimaInteracao(Pkstp);
 
         if(inter.getUltimoAcesso() == null){
             ControladoraFachadaSingleton.getInstance().interagePokestop(Pkstp, TempoAtual);

@@ -15,7 +15,7 @@ import labd2m.ufv.animaliumgo.Util.ImagemRemotaUtil;
 import labd2m.ufv.animaliumgo.Util.ViewUnitsUtil;
 
 // Espécies do Diário que o jogador pode oferecer na troca (quem oferece continua com a espécie).
-public class AdapterTrocaPokemonsList extends BaseAdapter {
+public class AdapterTrocaAnimais extends BaseAdapter {
 
     private static final int LADO_FOTO_DP = 55;
 
@@ -24,7 +24,7 @@ public class AdapterTrocaPokemonsList extends BaseAdapter {
     private boolean areAllEnabled = true;
     private int selected = -1;
 
-    public AdapterTrocaPokemonsList(List<Animal> especies, Activity act) {
+    public AdapterTrocaAnimais(List<Animal> especies, Activity act) {
         this.especies = especies;
         this.act = act;
     }
@@ -41,7 +41,7 @@ public class AdapterTrocaPokemonsList extends BaseAdapter {
     @Override
     public View getView(int position, View convertView, ViewGroup parent) {
         View view = convertView != null ? convertView
-                : act.getLayoutInflater().inflate(R.layout.lista_pokedex_personalizada_trocas, parent, false);
+                : act.getLayoutInflater().inflate(R.layout.lista_diario_trocas, parent, false);
 
         Animal especie = especies.get(position);
 

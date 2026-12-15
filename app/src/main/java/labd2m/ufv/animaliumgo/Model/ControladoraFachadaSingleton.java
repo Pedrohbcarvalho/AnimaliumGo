@@ -202,7 +202,7 @@ public final class ControladoraFachadaSingleton {
         this.perfilUsuario = perfilUsuario;
     }
 
-    public InteracaoPokestop interagePokestop(Pokestop p, Date acesso){
+    public InteracaoUfvstop interagePokestop(Ufvstop p, Date acesso){
         ContentValues valores = new ContentValues();
 
         valores.put("ultimoAcesso",acesso.getTime());
@@ -226,14 +226,14 @@ public final class ControladoraFachadaSingleton {
 
         cPokestop.close();
 
-        InteracaoPokestop interacaoPokestop = new InteracaoPokestop(p, user, acesso);
+        InteracaoUfvstop interacaoPokestop = new InteracaoUfvstop(p, user, acesso);
         p.setDisponivel(false);
         aumentaXp("pokestop");
-        // O ovo é pedido ao servidor pela PokestopActivity (pegarOvo), que mostra o resultado
+        // O ovo é pedido ao servidor pela UfvstopActivity (pegarOvo), que mostra o resultado
         return interacaoPokestop;
     }
 
-    public InteracaoPokestop getUltimaInteracao(Pokestop p){
+    public InteracaoUfvstop getUltimaInteracao(Ufvstop p){
         Cursor cPokestop = BancoDadosSingleton.getInstance().buscar("interacaopokestop",
                 new String[]{"ultimoAcesso"},
                 "idPokestop = ? and loginUsuario = ?",
@@ -256,7 +256,7 @@ public final class ControladoraFachadaSingleton {
             p.setDisponivel(diffMs >= COOLDOWN_POKESTOP_MS);
         }
 
-        InteracaoPokestop interac = new InteracaoPokestop(p, user, access);
+        InteracaoUfvstop interac = new InteracaoUfvstop(p, user, access);
         return interac;
     }
 
@@ -289,14 +289,14 @@ public final class ControladoraFachadaSingleton {
         return pkmn;
     }
 
-    private void verificarFim(AtomicInteger cont, int total, List<Pokestop> lista, AoCarregarPokestopsListener listener) {
+    private void verificarFim(AtomicInteger cont, int total, List<Ufvstop> lista, AoCarregarUfvstopsListener listener) {
         if (cont.incrementAndGet() == total) {
             listener.onPokestopsCarregados(lista);
         }
     }
 
-    public void getPokestops(LatLng localizacaoUsuario, final AoCarregarPokestopsListener listener) {
-        final List<Pokestop> listaFinal = new ArrayList<>();
+    public void getPokestops(LatLng localizacaoUsuario, final AoCarregarUfvstopsListener listener) {
+        final List<Ufvstop> listaFinal = new ArrayList<>();
 
         // Chama o nearby search para obter os lugares
         NearbySearch.run(localizacaoUsuario).addOnSuccessListener(response -> {
@@ -311,7 +311,7 @@ public final class ControladoraFachadaSingleton {
             final AtomicInteger processados = new AtomicInteger(0);
 
             for (Place place : places) {
-                Pokestop pokestop = new Pokestop(place.getId(), place.getName());
+                Ufvstop pokestop = new Ufvstop(place.getId(), place.getName());
                 if (place.getLatLng() != null) {
                     pokestop.setlat(place.getLatLng().latitude);
                     pokestop.setlong(place.getLatLng().longitude);
@@ -333,7 +333,7 @@ public final class ControladoraFachadaSingleton {
     }
 
     // Metodo auxiliar apenas para limpar o getPokestops
-    private void processarBancoDeDados(Pokestop pokestop) {
+    private void processarBancoDeDados(Ufvstop pokestop) {
         Cursor c = BancoDadosSingleton.getInstance().buscar("pokestop",
                 new String[]{"disponivel"}, "idPokestop = '" + pokestop.getID() + "'", "");
 
@@ -352,7 +352,7 @@ public final class ControladoraFachadaSingleton {
     }
 
     // Recuperar imagem do local usando sdk places
-    private void getPlaceImage(Pokestop pokestop, List<PhotoMetadata> photoMetadatas, Runnable onFinish) {
+    private void getPlaceImage(Ufvstop pokestop, List<PhotoMetadata> photoMetadatas, Runnable onFinish) {
         if (photoMetadatas == null || photoMetadatas.isEmpty()) {
             Log.d("FOTO", "Sem foto para: " + pokestop.getNome());
             onFinish.run();

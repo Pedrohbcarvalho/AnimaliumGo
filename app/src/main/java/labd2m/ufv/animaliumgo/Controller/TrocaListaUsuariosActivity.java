@@ -33,7 +33,7 @@ import labd2m.ufv.animaliumgo.View.AdapterTroca;
 
 // Primeira tela da troca: encontra o aparelho do outro jogador e abre a conexão Bluetooth.
 // Os dois celulares ficam ouvindo (AcceptThread); quem toca no nome do outro conecta
-// (ConnectThread). Conectados, os dois abrem a TrocaListaPokemonActivity (troca de espécies).
+// (ConnectThread). Conectados, os dois abrem a TrocaListaAnimaisActivity (troca de espécies).
 public class TrocaListaUsuariosActivity extends Activity implements AdapterView.OnItemClickListener {
 
     private static final String TAG = "TROCA";
@@ -280,7 +280,7 @@ public class TrocaListaUsuariosActivity extends Activity implements AdapterView.
         if (acceptThread != null) acceptThread.cancel();
 
         MyApp.setBluetoothSocket(socket);
-        startActivity(new Intent(this, TrocaListaPokemonActivity.class));
+        startActivity(new Intent(this, TrocaListaAnimaisActivity.class));
         finish();
     }
 }

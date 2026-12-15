@@ -13,7 +13,7 @@
         android:layout_height="100dp"
         android:layout_centerHorizontal="true"
         android:layout_marginTop="10dp"
-        android:src="@drawable/p69" />
+        android:src="@drawable/place_image_holder" />
 
     <TextView
         android:id="@+id/txtPokemon"

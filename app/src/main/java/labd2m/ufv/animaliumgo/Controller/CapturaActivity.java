@@ -11,7 +11,6 @@ import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.media.MediaPlayer;
-import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.SystemClock;
@@ -45,8 +44,8 @@ import labd2m.ufv.animaliumgo.View.MiraEnquadramentoView;
 
 public class CapturaActivity extends Activity implements SensorEventListener {
     // ===== CAPTURA POR ENQUADRAMENTO (etapa 1) =====
-    // CHAVE DE REVERSÃO: true = catalogar mantendo o animal no círculo central;
-    // false = fluxo original da Pokébola (arrastar/arremessar), que continua intacto abaixo.
+    // Catalogar mantendo o animal no círculo central. O fluxo antigo da Pokébola (arrastar/arremessar)
+    // foi retirado em 15/12/2026, então esta chave precisa ficar true: com false não há como capturar.
     private static final boolean MODO_CAPTURA_ENQUADRAMENTO = true;
     // 3 s: varrer a cena passa pelo círculo em < 0,5 s, então exige intenção, mas não cansa o braço
     private static final long TEMPO_ENQUADRAMENTO_MS = 3000;
@@ -97,7 +96,6 @@ public class CapturaActivity extends Activity implements SensorEventListener {
     private Sensor sensor;
     private Sensor accelerometer;
     public ImageView img;
-    public ImageView pokebola;
     public int dimenX;  //dimensao horizontal da tela em pixel
     public int dimenY;  //dimensao vertical da tela em pixel
     public float centerX;   //centro horizontal ajustado
@@ -152,7 +150,6 @@ public class CapturaActivity extends Activity implements SensorEventListener {
     float velocidadeY; //pixel por milisegundo
     float velocidadeXoriginal;
     float velocidadeYoriginal;
-    //public DeslocamentoPokebola deslocamentoPokebola;
 
     public MediaPlayer mp;
     public int countSound = 0; // initialise outside listener to prevent looping
@@ -230,7 +227,6 @@ public class CapturaActivity extends Activity implements SensorEventListener {
         });
 
         img = (ImageView) findViewById(R.id.pokemon);
-        pokebola = (ImageView) findViewById(R.id.pokeball);
 
         if (MODO_CAPTURA_ENQUADRAMENTO) {
             configuraEnquadramento();
@@ -243,12 +239,6 @@ public class CapturaActivity extends Activity implements SensorEventListener {
                     posicionaAnimalForaDaMira(); //etapa 1: deslocado, mas na tela
             });
             iniciaVerificacaoEnquadramento();
-        } else {
-            configuraPokebola();
-
-            //Ícone GRANDE: a mesma foto do pin do mapa, decodificada no tamanho da tela.
-            //configuraPokemon() mede a imagem real, então só roda depois que ela carregar.
-            ImagemRemotaUtil.carregarFotoGrande(img, animal.getFotoUrl(), this::configuraPokemon);
         }
 
         if(sensor != null){
@@ -609,293 +599,10 @@ public class CapturaActivity extends Activity implements SensorEventListener {
         });
     }
 
-//    public void configuraEfeitoCaptura(){
-//        mp = MediaPlayer.create(getBaseContext(), R.raw.quicando);
-//        mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener(){
-//            int maxCount = 3;
-//            @Override
-//            public void onCompletion(MediaPlayer mediaPlayer) {
-//                if(countSound < maxCount) {
-//                    countSound++;
-//                    mediaPlayer.seekTo(0); //TODO: pesquisar o que faz metodo seekTo MediaPlayer
-//                    mediaPlayer.start();
-//
-//                    //anima a pokebola junto com o som de quique
-//                    if(countSound % 2 == 0) {
-//                        //pokebola.setRotation(0);
-//                        pokebola.animate().rotation(0).start();
-//
-//                    } else {
-//                        //pokebola.setRotation(-20);
-//                        pokebola.animate().rotation(-20).start();
-//                    }
-//
-//
-//                }else{
-//                    countSound = 0;
-//
-//                    MediaPlayer mp2 = MediaPlayer.create(getBaseContext(), R.raw.sucesso);
-//                    mp2.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-//                        @Override
-//                        public void onCompletion(MediaPlayer mp) {
-//                            //TODO: enviar captura para o servidor antes de fechar tela. Talvez fazer isso diretamento no método capturar
-//                            ControladoraFachadaSingleton.getInstance().getUsuario().capturar(ap);
-//                            ControladoraFachadaSingleton.getInstance().aumentaXp("captura");   //atualiza XP do usuário após uma captura
-//                            finish(); //fecha o módulo de captura quando a música de sucesso acaba
-//                        }
-//                    });
-//
-//                    //pausa a musica da batalha e começa a do sucesso
-//                    mpBattle.pause();
-//                    mp2.start();
-//
-//                    Toast.makeText(getBaseContext(),pkmn.getNome() + " foi capturado! \\o/",Toast.LENGTH_LONG).show();
-//                }
-//            }});
-//        //diminui o volume do tema da batalha antes da pokebola quicar
-//        atribuirVolumeMediaPlayer(mpBattle, 85);
-//
-//        mp.start();
-//
-//        //substituiu imagem do pokemon por explosão
-//        img.setImageResource(R.drawable.explosion);
-//
-//        img.post(new Runnable() {
-//            @Override
-//            public void run() {
-//                try {
-//                    Thread.sleep(350);
-//                    img.setVisibility(View.INVISIBLE);
-//                } catch (Exception e) {
-//
-//                }
-//            }
-//        });
-//    }
-
-    public void configuraEfeitoCaptura() {
-        mp = MediaPlayer.create(getBaseContext(), R.raw.quicando);
-        mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-            int maxCount = 3;
-
-            @Override
-            public void onCompletion(MediaPlayer mediaPlayer) {
-                if (countSound < maxCount) {
-                    countSound++;
-                    mediaPlayer.seekTo(0); // Reinicia o áudio do quique do início
-                    mediaPlayer.start();
-
-                    // Mantém a animação de rotação original
-                    if (countSound % 2 == 0) {
-                        pokebola.animate().rotation(0).start();
-                    } else {
-                        pokebola.animate().rotation(-20).start();
-                    }
-                } else {
-                    countSound = 0;
-
-                    // Registra a captura no servidor IMEDIATAMENTE após os 3 quiques.
-                    // O XP local é só o feedback imediato: a resposta do POST traz o valor oficial.
-                    ControladoraFachadaSingleton.getInstance().registrarCapturaAnimal(ap);
-                    ControladoraFachadaSingleton.getInstance().aumentaXp("captura");
-
-                    MediaPlayer mp2 = MediaPlayer.create(getBaseContext(), R.raw.sucesso);
-                    mpBattle.pause(); // Pausa a música de fundo
-                    mp2.start();
-
-                    Toast.makeText(getBaseContext(), animal.getNomePopular() + " foi capturado! \\o/", Toast.LENGTH_LONG).show();
-
-                    // Handler garante que o finish() ocorra independente do sucesso do áudio
-                    new android.os.Handler().postDelayed(new Runnable() {
-                        @Override
-                        public void run() {
-                            finish();
-                        }
-                    }, 4500); // Aguarda 2.5 segundos (tempo médio do som de sucesso)
-                }
-            }
-        });
-
-        atribuirVolumeMediaPlayer(mpBattle, 85);
-        mp.start();
-
-        // Troca para a imagem de explosão
-        img.setImageResource(R.drawable.explosion);
-
-        // Esconde a imagem após 350ms sem travar a UI Thread
-        img.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                img.setVisibility(View.INVISIBLE);
-            }
-        }, 350);
-    }
-
     public void atribuirVolumeMediaPlayer(MediaPlayer mediaPlayer, int volume){
         int maxVolume = 100;
         float log1=(float)(Math.log(maxVolume-volume)/Math.log(maxVolume));
         mediaPlayer.setVolume(1-log1,1-log1);
-    }
-
-    public void configuraPokebola(){
-        //garante só rodar após as views estarem na tela
-        pokebola.post(new Runnable() {
-            @Override
-            public void run() {
-                //define largura da pokebola em relação ao tamanho da tela
-                larguraImgPokeball = dimenX * percentImagePokeball;
-                //obtem propoção da imagem redimensionada
-                float proporcaoPokebola = (larguraImgPokeball * 100) / pokebola.getMeasuredWidth();
-                //define altura da pokebola de forma proporcional
-                alturaImgPokeball = pokebola.getMeasuredHeight() * proporcaoPokebola / 100;
-
-                //obtem o centro da tela
-                centerXpokeball = dimenX / 2 - (((int) larguraImgPokeball) / 2);
-                centerYpokeball = dimenY - (int) alturaImgPokeball - 75; //menos 40 para compensar a barra de tarefas do android
-
-                //X: 1200 Y: 1834 CX: 300.0 CY: 459.0 IMG_X: 600 IMG_Y: 917
-
-                //modifica o tamanho da imagem e centraliza o mesmo na tela
-                AbsoluteLayout.LayoutParams params = new AbsoluteLayout.LayoutParams((int) larguraImgPokeball, (int) alturaImgPokeball, (int) centerXpokeball, (int) centerYpokeball);
-                pokebola.setLayoutParams(params);
-
-                Log.i("Dimensão", "X: " + dimenX + " Y: " + dimenY + " CX_pokeball: " + centerXpokeball + " CY_pokeball: " + centerYpokeball +
-                        " IMG_X_pokeball: " + (int) larguraImgPokeball + " IMG_Y_pokeball: " + (int) alturaImgPokeball);
-
-                imagemPokeballPreparada = true;
-            }
-        });
-
-        configuraTouchPokebola();
-    }
-
-    public void configuraTouchPokebola(){
-        //configura o listener de toque na pokebola
-        pokebola.setOnTouchListener(new View.OnTouchListener() {
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                //TODO: PESQUISAR O COMPORTAMENTO EXATO DOS MÉTODOS getRawX() e getRawY()
-                float x = event.getRawX();
-                float y = event.getRawY();
-                Log.d("Mover Pokebola", "X: " + x + " Y: " + y);
-
-                switch (event.getAction() & MotionEvent.ACTION_MASK) {
-                    case MotionEvent.ACTION_DOWN:
-                    case MotionEvent.ACTION_POINTER_DOWN:
-                        //tratamento se pressionou a imagem
-                        mp = MediaPlayer.create(getBaseContext(), R.raw.arremesso);
-                        mp.start();
-
-                        tempoInicial = System.currentTimeMillis();
-                        xInicioTouch = pokebola.getX();
-                        yInicioTouch = pokebola.getY();
-
-                        Log.d("Mover Pokebola", "Tocou na pokebola");
-                        return true;
-
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_POINTER_UP:
-                        //tratamento se retirou o dado da imagem
-
-                        tempoFinal = System.currentTimeMillis();
-                        xFimTouch = pokebola.getX();
-                        yFimTouch = pokebola.getY();
-
-                        diferencaX = Math.abs(xInicioTouch - xFimTouch);
-                        diferencaY = Math.abs(yInicioTouch - yFimTouch);
-                        duracaoTouch = tempoFinal - tempoInicial;
-
-                        velocidadeX = diferencaX / duracaoTouch; //pixel por milisegundo
-                        velocidadeY = diferencaY / duracaoTouch; //pixel por milisegundo
-
-                        //inicia a Thread
-                        //deslocamentoPokebola = new DeslocamentoPokebola();
-                        //deslocamentoPokebola.execute(); //MÉTODO doInBackground da class DeslocamentoPokebola é executado
-
-                        velocidadeXoriginal = velocidadeX;
-                        velocidadeYoriginal = velocidadeY;
-
-                        while (velocidadeX > 0 && velocidadeY > 0 && !capturou) {
-                            int tempo = 25; //compensa a velocidade para a pokebola acelerar mais
-                            //pokebola arremessada para a direita
-                            if (xFimTouch >= xInicioTouch) {
-                                pokebola.setX(pokebola.getX() + (tempo * velocidadeX));
-                            } else {
-                                pokebola.setX(pokebola.getX() - (tempo * velocidadeX));
-                            }
-
-                            //pokebola arremessada para cima
-                            if (yFimTouch <= yInicioTouch) {
-                                pokebola.setY(pokebola.getY() - (tempo * velocidadeY));
-                            } else {
-                                pokebola.setY(pokebola.getY() + (tempo * velocidadeY));
-                            }
-
-                            //---------------VERIFICA CAPTURA-------------
-                            //obtem limites da pokebola
-                            limitesPokeball = getLeftRightTopBottomImage(pokebola.getX(), pokebola.getY(), alturaImgPokeball, larguraImgPokeball);
-                            Log.d("LimPokeball", "E: " + limitesPokeball[0] + " D: " + limitesPokeball[1] + " C: " + limitesPokeball[2] + " B: " + limitesPokeball[3]);
-
-                            //verifica se houve captura pela interseção de imagens
-                            if (isCapturou(limitesPokeball, limitesPokemon, capturou)) {
-                                capturou = true;
-                                configuraEfeitoCaptura();
-                                Log.w("Mover Pokebola", "Capturou por arremesso " + getTime());
-                                break;
-                            }
-                            //--------------------------------------------
-
-                            Log.d("Deslocamento", "Atualizei..VX: " + velocidadeX + " VY: " + velocidadeY);
-
-                            //reduzindo a velocidade da pokebola
-                            velocidadeX = velocidadeX - (velocidadeXoriginal * (float) 0.045);
-                            velocidadeY = velocidadeY - (velocidadeYoriginal * (float) 0.045);
-                        }
-
-                        if(pokebola.getX() > dimenX || pokebola.getX() < 0 ||
-                                pokebola.getY() > dimenY || pokebola.getY() < 0){
-
-                            Toast.makeText(getBaseContext(),"Tente novamente...",Toast.LENGTH_SHORT).show();
-
-                            pokebola.setX(centerXpokeball);
-                            pokebola.setY(centerYpokeball);
-                        }
-
-                        Log.d("Mover Pokebola", "Retirou o dedo da pokebola");
-                        return true;
-
-                    case MotionEvent.ACTION_MOVE:
-                        //tratamento para arrastar imagem
-                        Log.d("Mover Pokebola", "Moveu a pokebola");
-
-                        //pokebola.setX(x - (larguraImgPokeball / 2));
-                        //pokebola.setY(y - (alturaImgPokeball / 2));
-
-                        pokebola.setX(x - (larguraImgPokeball / 2));
-                        pokebola.setY((y - (alturaImgPokeball / 3)) - (alturaImgPokeball / 2)); //-(alturaImgPokeball / 3) para suavizar o movimento
-
-                        //---------------VERIFICA CAPTURA-------------
-                        //obtem limites da pokebola
-                        limitesPokeball = getLeftRightTopBottomImage(pokebola.getX(), pokebola.getY(), alturaImgPokeball, larguraImgPokeball);
-                        Log.d("LimPokeball", "E: " + limitesPokeball[0] + " D: " + limitesPokeball[1] + " C: " + limitesPokeball[2] + " B: " + limitesPokeball[3]);
-
-                        //verifica se houve captura pela interseção de imagens
-                        if (isCapturou(limitesPokeball, limitesPokemon, capturou)) {
-                            Log.w("Mover Pokebola", "Capturou por tocar " + getTime());
-                            capturou = true;
-                            configuraEfeitoCaptura();
-                        }
-                        //---------------------------------------------
-
-                        return true;
-
-                    default:
-                        Log.d("Mover Pokebola", "Evento não classificado na pokebola");
-                }
-
-                return false;
-            }
-        });
     }
 
     // ===== CAPTURA POR ENQUADRAMENTO (etapa 1) =====
@@ -909,9 +616,8 @@ public class CapturaActivity extends Activity implements SensorEventListener {
         return imagemPokemonPreparada && (MODO_CAPTURA_ENQUADRAMENTO || imagemPokeballPreparada);
     }
 
-    //Esconde a Pokébola e coloca a mira por cima de tudo (uma vez só, mesmo com vários onResume)
+    //Coloca a mira por cima de tudo (uma vez só, mesmo com vários onResume)
     private void configuraEnquadramento() {
-        pokebola.setVisibility(View.GONE);
         //FIT_CENTER amplia um bitmap menor que a caixa (centerInside não amplia): defesa extra contra foto pequena
         img.setScaleType(ImageView.ScaleType.FIT_CENTER);
         //o giroscópio antigo ligava isto a cada evento; o motor angular não passa por lá
@@ -1197,94 +903,6 @@ public class CapturaActivity extends Activity implements SensorEventListener {
             mCamera = null;
         }
     }*/
-
-    class DeslocamentoPokebola extends AsyncTask<String, String, String> {
-
-        @Override
-        protected void onPreExecute() {
-            super.onPreExecute();
-            /*pDialog = new ProgressDialog(Colaboracao.this);
-            pDialog.setMessage("ENVIANDO...");
-            pDialog.setIndeterminate(false);
-            pDialog.setCancelable(false);
-            pDialog.show();*/
-        }
-
-        protected String doInBackground(String... args) {
-            /*
-                        tempoFinal = System.currentTimeMillis();
-                        xFimTouch = pokebola.getX();
-                        yFimTouch = pokebola.getY();
-
-                        diferencaX = Math.abs(xInicioTouch - xFimTouch);
-                        diferencaY = Math.abs(yInicioTouch - yFimTouch);
-                        duracaoTouch = tempoFinal - tempoInicial;
-
-                        velocidadeX = diferencaX/duracaoTouch; //pixel por milisegundo
-                        velocidadeY = diferencaY/duracaoTouch; //pixel por milisegundo
-             */
-
-            velocidadeY = velocidadeY*3;
-            velocidadeX = velocidadeX*3;
-
-            velocidadeXoriginal = velocidadeX;
-            velocidadeYoriginal = velocidadeY;
-
-            while(velocidadeX > 0 && velocidadeY > 0){
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        int tempo = 100;
-                        //pokebola arremessada para a direita
-                        if(xFimTouch >= xInicioTouch) {
-                            pokebola.setX(pokebola.getX() + (tempo * velocidadeX));
-                        }else{
-                            pokebola.setX(pokebola.getX() - (tempo * velocidadeX));
-                        }
-
-                        //pokebola arremessada para cima
-                        if(yFimTouch <= yInicioTouch) {
-                            pokebola.setY(pokebola.getY() - (tempo * velocidadeY));
-                        }else{
-                            pokebola.setY(pokebola.getY() + (tempo * velocidadeY));
-                        }
-
-                        try {
-                            Thread.sleep(tempo);
-                        }catch (Exception e){
-                            Log.e("ERRO", "sleep asyncTask");
-                        }
-
-                        Log.d("Deslocamento", "Atualizei..VX: " + velocidadeX + " VY: " + velocidadeY);
-
-                        velocidadeX = velocidadeX - (velocidadeXoriginal*(float)0.03);
-                        velocidadeY = velocidadeY - (velocidadeYoriginal*(float)0.03);
-
-                        if(velocidadeX < 0 || velocidadeY < 0)
-                            return;
-
-                    }
-                });
-
-            }
-
-
-
-            return null;
-        }
-
-        @Override
-        protected void onCancelled() {
-            super.onCancelled();
-            /*pDialog.dismiss();
-            Log.i("CANCELOU", "CANCELOU ASYNC TASK");*/
-        }
-
-        protected void onPostExecute(String file_url) {
-            //pDialog.dismiss();
-            Log.d("Deslocamento", "acabei..");
-        }
-    }
 
 }
 

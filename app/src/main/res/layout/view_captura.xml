@@ -51,16 +51,4 @@
         android:id="@+id/pokemon"
         android:background="@android:color/transparent"/>
 
-    <ImageView
-        android:src="@drawable/pokeball"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:scaleType="centerInside"
-        android:adjustViewBounds="true"
-        android:layout_x="0px"
-        android:layout_y="200px"
-        android:clipChildren="false"
-        android:id="@+id/pokeball"
-        android:background="@android:color/transparent"/>
-
 </AbsoluteLayout>

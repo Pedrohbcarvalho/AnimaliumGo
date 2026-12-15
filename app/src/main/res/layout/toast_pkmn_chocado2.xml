@@ -15,7 +15,7 @@
         android:layout_alignParentTop="true"
         android:layout_marginStart="30dp"
         android:layout_marginTop="15dp"
-        android:src="@drawable/p69" />
+        android:src="@drawable/place_image_holder" />
 
     <ImageView
         android:id="@+id/imgPokemon2"
@@ -24,7 +24,7 @@
         android:layout_marginStart="30dp"
         android:layout_marginTop="15dp"
         android:layout_toEndOf="@+id/imgPokemon"
-        android:src="@drawable/p69" />
+        android:src="@drawable/place_image_holder" />
 
     <TextView
         android:id="@+id/txtPokemon"

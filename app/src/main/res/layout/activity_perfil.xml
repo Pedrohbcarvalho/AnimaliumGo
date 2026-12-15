@@ -190,6 +190,33 @@
                 android:layout_below="@+id/buttonRegistrosVgi"
                 android:onClick="clickLogout"/>
 
+            <!-- Discretos de propósito: ficam longe dos botões principais para não serem tocados sem querer -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:padding="8dp"
+                android:text="Política de privacidade"
+                android:id="@+id/txtPoliticaPrivacidade"
+                android:textColor="#1B5E20"
+                android:textSize="14sp"
+                android:layout_centerHorizontal="true"
+                android:layout_below="@+id/button"
+                android:onClick="clickPoliticaPrivacidade"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:padding="8dp"
+                android:text="Excluir minha conta"
+                android:id="@+id/txtExcluirConta"
+                android:textColor="#B3261E"
+                android:textSize="14sp"
+                android:layout_centerHorizontal="true"
+                android:layout_below="@+id/txtPoliticaPrivacidade"
+                android:onClick="clickExcluirConta"/>
+
         </RelativeLayout>
 
     </ScrollView>

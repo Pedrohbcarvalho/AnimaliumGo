@@ -27,6 +27,7 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 import labd2m.ufv.animaliumgo.Model.RetrofitClient;
+import labd2m.ufv.animaliumgo.Util.LinksUtil;
 import labd2m.ufv.animaliumgo.Util.RedeUtil;
 import labd2m.ufv.animaliumgo.R;
 
@@ -97,6 +98,10 @@ public class CadastrarActivity extends Activity {
             if (i < REGRAS_SENHA.length - 1) texto.append("\n");
         }
         txtRegrasSenha.setText(texto);
+    }
+
+    public void clickPoliticaPrivacidade(View v) {
+        LinksUtil.abrir(this, LinksUtil.PRIVACIDADE);
     }
 
     public void clickVoltar(View v){

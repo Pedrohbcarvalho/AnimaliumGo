@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.ProgressBar;
@@ -23,8 +24,13 @@ import labd2m.ufv.animaliumgo.Model.ControladoraFachadaSingleton;
 import labd2m.ufv.animaliumgo.Model.Pokemon;
 import labd2m.ufv.animaliumgo.Model.PokemonCapturado;
 import labd2m.ufv.animaliumgo.Model.SincronizadorVgi;
+import labd2m.ufv.animaliumgo.Model.RetrofitClient;
 import labd2m.ufv.animaliumgo.Model.Usuario;
+import labd2m.ufv.animaliumgo.Util.LinksUtil;
 import labd2m.ufv.animaliumgo.Util.RedeUtil;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 import labd2m.ufv.animaliumgo.R;
 import labd2m.ufv.animaliumgo.Util.BancoDadosSingleton;
 
@@ -194,6 +200,76 @@ public class PerfilActivity extends Activity {
             Log.e("LOGOUT", "ERRO: " + e.getMessage());
         }
 
+    }
+
+    public void clickPoliticaPrivacidade(View v) {
+        LinksUtil.abrir(this, LinksUtil.PRIVACIDADE);
+    }
+
+    // Exclusão da conta (exigência da Google Play). Igual ao site: o jogador digita EXCLUIR para confirmar.
+    public void clickExcluirConta(View v) {
+        if (!RedeUtil.temInternet(this)) {
+            Toast.makeText(this, "Sem conexão. A exclusão da conta precisa de internet.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        final EditText confirmacao = new EditText(this);
+        confirmacao.setHint("Digite EXCLUIR");
+        confirmacao.setSingleLine(true);
+
+        final AlertDialog dialogo = new AlertDialog.Builder(this)
+                .setTitle("Excluir minha conta")
+                .setMessage("Isto apaga para sempre a sua conta e tudo o que está nela: espécies catalogadas, "
+                        + "ovos, XP e todos os seus relatos VGI, com as fotos. Não dá para desfazer.\n\n"
+                        + "Para confirmar, digite EXCLUIR.")
+                .setView(confirmacao)
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Excluir", null)
+                .create();
+
+        // O botão só age com a palavra certa (o diálogo não fecha se estiver errada)
+        dialogo.setOnShowListener(d -> dialogo.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
+            if (!"EXCLUIR".equals(confirmacao.getText().toString().trim())) {
+                confirmacao.setError("Digite EXCLUIR, em maiúsculas");
+                return;
+            }
+            dialogo.dismiss();
+            excluirConta();
+        }));
+        dialogo.show();
+    }
+
+    private void excluirConta() {
+        final String login = ControladoraFachadaSingleton.getInstance().getUsuario() != null
+                ? ControladoraFachadaSingleton.getInstance().getUsuario().getLogin() : null;
+        final Toast aguarde = Toast.makeText(this, "Excluindo a conta...", Toast.LENGTH_LONG);
+        aguarde.show();
+
+        RetrofitClient.getApi().excluirMinhaConta().enqueue(new Callback<Void>() {
+            @Override
+            public void onResponse(Call<Void> call, Response<Void> response) {
+                aguarde.cancel();
+                if (response.isSuccessful()) {
+                    ControladoraFachadaSingleton.getInstance().apagarDadosLocais(login);
+                    Toast.makeText(PerfilActivity.this, "Sua conta foi excluída.", Toast.LENGTH_LONG).show();
+                    // Mesmo caminho do logout: o mapa fecha e abre o login
+                    setResult(MapActivity.MENU_PERFIL);
+                    finish();
+                } else {
+                    Log.e("EXCLUIR_CONTA", "Servidor recusou a exclusão: HTTP " + response.code());
+                    Toast.makeText(PerfilActivity.this, "Não foi possível excluir a conta agora. Tente de novo mais tarde.",
+                            Toast.LENGTH_LONG).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Void> call, Throwable t) {
+                aguarde.cancel();
+                Log.e("EXCLUIR_CONTA", "Sem resposta do servidor: " + t.getMessage());
+                Toast.makeText(PerfilActivity.this, "Sem resposta do servidor. Nada foi excluído; tente de novo.",
+                        Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     public void clickVoltar(View v){

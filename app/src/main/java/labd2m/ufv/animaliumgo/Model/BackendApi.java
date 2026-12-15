@@ -9,6 +9,7 @@ import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
 
 import retrofit2.Call;
+import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.Multipart;
 import retrofit2.http.PATCH;
@@ -48,6 +49,10 @@ public interface BackendApi {
 
     // Informa uma ação que gera XP; o backend decide o valor e recalcula o nível.
     // Body: {"acao": "pokestop" | "choca"}. Resposta: usuário atualizado (com xp e nivel).
+    // Exclui a conta do jogador logado (Auth + capturas, relatos VGI, ovos e fotos). Responde 204.
+    @DELETE("api/usuarios/me")
+    Call<Void> excluirMinhaConta();
+
     @PATCH("api/usuarios/me/progresso")
     Call<JsonObject> atualizarProgresso(@Body JsonObject progresso);
 

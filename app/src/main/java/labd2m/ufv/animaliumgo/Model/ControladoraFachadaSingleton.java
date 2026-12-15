@@ -798,6 +798,35 @@ public final class ControladoraFachadaSingleton {
         return true;
     }
 
+    // Depois que o servidor excluiu a conta: apaga deste aparelho tudo o que é do usuário
+    // (inclusive relatos VGI que não chegaram a ser enviados e suas fotos) e encerra a sessão.
+    public synchronized void apagarDadosLocais(String login) {
+        if (login != null) {
+            BancoDadosSingleton banco = BancoDadosSingleton.getInstance();
+            String[] args = new String[]{login};
+
+            Cursor c = banco.buscar("relato_pendente", new String[]{"caminhoFoto"}, "loginUsuario = ?", args, "");
+            while (c.moveToNext()) {
+                String caminho = c.getString(0);
+                if (caminho != null) new java.io.File(caminho).delete();
+            }
+            c.close();
+
+            banco.deletar("relato_pendente", "loginUsuario = ?", args);
+            banco.deletar("doce", "loginUsuario = ?", args);
+            banco.deletar("ovo", "loginUsuario = ?", args);
+            banco.deletar("interacaopokestop", "loginUsuario = ?", args);
+            banco.deletar("pokemonusuario", "login = ?", args);
+        }
+
+        logoutUser();
+
+        // Por último a linha do usuário: o logoutUser ainda a atualiza
+        if (login != null) {
+            BancoDadosSingleton.getInstance().deletar("usuario", "login = ?", new String[]{login});
+        }
+    }
+
     // Há sessão quando existe refresh token salvo E o dono dele está no SQLite.
     // Não depende de internet nem de senha: é isso que permite abrir o jogo offline.
     public boolean temSessao(){

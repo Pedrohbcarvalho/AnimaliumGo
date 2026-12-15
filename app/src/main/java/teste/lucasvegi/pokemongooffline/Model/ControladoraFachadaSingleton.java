@@ -63,7 +63,7 @@ public final class ControladoraFachadaSingleton {
 
     // Espécies que o usuário já obteve (GET /api/capturas/me), idAnimal -> Animal. Decide o rótulo
     // "novo"/"conhecido" da captura e alimenta a busca do VGI (que funciona offline na mesma sessão).
-    // Carregado na thread de sorteio ANTES do 1º spawn (ver sorteiaAparecimentosAnimais) e
+    // Carregado logo DEPOIS do 1º sorteio (ver carregarCapturasSeNecessario) e
     // atualizado a cada captura/choco confirmado pelo servidor.
     private final Map<Integer, Animal> animaisCapturados = Collections.synchronizedMap(new LinkedHashMap<Integer, Animal>());
     private volatile boolean capturasCarregadas = false;
@@ -642,18 +642,54 @@ public final class ControladoraFachadaSingleton {
         }
     }
 
+    // Meia-largura do quadrado ao redor do jogador onde os animais sorteados são espalhados
+    private static final double RAIO_SPAWN_KM = 0.3;
+
+    // Último sorteio (feito na abertura ou no mapa): o mapa reaproveita o da abertura se for recente
+    // e perto. O lock impede o sorteio da abertura e o do mapa de rodarem ao mesmo tempo.
+    private final Object lockSorteio = new Object();
+    private long ultimoSorteioEm = 0;
+    private double ultimoSorteioLat, ultimoSorteioLng;
+
     // Spawn de animais reais: o sorteio (habitat + VGI + hábito/horário + chuva + eventos) é feito no
     // próprio aparelho por SorteioDeAparicoes, com os dados guardados pelo DadosDoJogo. Os logs
     // da tag SPAWN_LOCAL explicam quem foi puxado/rejeitado e por quê. Aqui o app só espalha os
-    // animais sorteados dentro da caixa ao redor do jogador.
+    // animais sorteados no quadrado de ±300 m ao redor do jogador.
+    // Não depende do servidor (só da chuva, no Open-Meteo, com limite de 5 s): as capturas do
+    // jogador (rótulo novo/conhecido) são carregadas DEPOIS, por quem chama, com
+    // carregarCapturasSeNecessario(), para o Render "dormindo" não atrasar os animais.
     // A catalogação continua sendo validada no servidor (registrarCapturaAnimal).
-    // SÍNCRONO: rode fora da UI thread (é chamado pela thread de sorteio do MapActivity).
-    public void sorteiaAparecimentosAnimais(double latitude, double longitude,
-                                           double latMin, double latMax, double lngMin, double lngMax) {
-        // Garante o rótulo "novo"/"conhecido" correto antes do 1º animal aparecer no mapa
-        carregarCapturasSeNecessario();
+    // SÍNCRONO: rode fora da UI thread (thread de sorteio do MapActivity ou da SplashActivity).
+    public void sorteiaAparecimentosAnimais(double latitude, double longitude) {
+        synchronized (lockSorteio) {
+            sortearNoQuadrado(latitude, longitude);
+        }
+    }
+
+    // true se o último sorteio foi há menos de validadeMs e a menos de RAIO_SPAWN_KM do ponto.
+    // Se houver um sorteio em andamento (ex.: o da abertura), espera ele terminar.
+    public boolean temSorteioRecente(double latitude, double longitude, long validadeMs) {
+        synchronized (lockSorteio) {
+            if (ultimoSorteioEm == 0 || System.currentTimeMillis() - ultimoSorteioEm >= validadeMs) return false;
+            float[] metros = new float[1];
+            android.location.Location.distanceBetween(latitude, longitude, ultimoSorteioLat, ultimoSorteioLng, metros);
+            return metros[0] <= RAIO_SPAWN_KM * 1000;
+        }
+    }
+
+    private void sortearNoQuadrado(double latitude, double longitude) {
+        // Quadrado de ±300 m ao redor do jogador
+        double kmPorGrauLongitude = 111.320 * Math.cos(latitude / 180.0 * Math.PI);
+        double deltaLat = RAIO_SPAWN_KM / 111.1;
+        double deltaLng = RAIO_SPAWN_KM / kmPorGrauLongitude;
+        double latMin = latitude - deltaLat, latMax = latitude + deltaLat;
+        double lngMin = longitude - deltaLng, lngMax = longitude + deltaLng;
 
         DadosDoJogo dados = DadosDoJogo.getInstance();
+        if (!dados.temDados()) {
+            // Ainda não leu a cópia guardada no aparelho (ex.: sorteio da abertura)
+            dados.carregarDoBanco();
+        }
         if (!dados.temDados()) {
             // Instalação nova: o download da abertura do mapa ainda não terminou ou falhou
             dados.baixarDoServidor();
@@ -666,10 +702,13 @@ public final class ControladoraFachadaSingleton {
         // Open-Meteo (resultado reaproveitado por 15 min); sem conexão, considera que não chove
         boolean chovendo = ClimaAtual.estaChovendo(latitude, longitude);
 
+        SorteioDeAparicoes.Registro log = msg -> Log.d("SPAWN_LOCAL", msg);
         List<Animal> animais = SorteioDeAparicoes.sortear(latitude, longitude, 10, System.currentTimeMillis(),
-                chovendo, dados.getAnimais(), dados.getEventos(), dados.getRelatosAprovados(),
-                msg -> Log.d("SPAWN_LOCAL", msg));
+                chovendo, dados.getAnimais(), dados.getEventos(), dados.getRelatosAprovados(), log);
 
+        // Etapa final do relatório do sorteio (o resto sai de dentro do SorteioDeAparicoes)
+        SorteioDeAparicoes.etapa(log, 9, "POSIÇÃO NO MAPA",
+                "cada animal sorteado cai num ponto aleatório do quadrado de ±300 m ao redor do jogador");
         Aparecimento[] novos = new Aparecimento[animais.size()];
         for (int i = 0; i < animais.size(); i++) {
             Animal a = animais.get(i);
@@ -680,16 +719,20 @@ public final class ControladoraFachadaSingleton {
             novos[i] = ap;
 
             boolean temFoto = a.getFotoUrl() != null && !a.getFotoUrl().isEmpty();
-            Log.d("SPAWN_LOCAL", "Posição: " + a.getNomePopular() + " (id " + a.getId()
-                    + ") -> " + ap.getLatitude() + ", " + ap.getLongitude()
-                    + (temFoto ? "" : " | SEM FOTO: usará o marcador padrão"));
+            log.log(String.format(java.util.Locale.US, "   %2d. %-28s → %.5f, %.5f%s", i + 1,
+                    a.getNomePopular() + " (id " + a.getId() + ")", ap.getLatitude(), ap.getLongitude(),
+                    temFoto ? "" : "   (sem foto: marcador padrão)"));
         }
         aparecimentos = novos;
-        Log.d("SPAWN_LOCAL", "Total no mapa: " + novos.length + " animal(is) na área de ±300 m");
+        ultimoSorteioEm = System.currentTimeMillis();
+        ultimoSorteioLat = latitude;
+        ultimoSorteioLng = longitude;
+        SorteioDeAparicoes.rodape(log, "Total no mapa: " + novos.length + " animal(is) na área de ±300 m");
     }
 
-    // GET /api/capturas/me síncrono, só enquanto ainda não carregou com sucesso
-    private void carregarCapturasSeNecessario() {
+    // GET /api/capturas/me síncrono, só enquanto ainda não carregou com sucesso. Chamado depois do
+    // sorteio (rode fora da UI thread); até carregar, a captura esconde o rótulo novo/conhecido.
+    public void carregarCapturasSeNecessario() {
         if (capturasCarregadas) return;
         try {
             retrofit2.Response<List<Animal>> response = RetrofitClient.getApi().getMinhasCapturas().execute();
@@ -892,6 +935,7 @@ public final class ControladoraFachadaSingleton {
         ovos = new ArrayList<>();
         teste.lucasvegi.pokemongooffline.Util.CaminhadaOvos.limpar(MyApp.getAppContext());
         aparecimentos = new Aparecimento[0];
+        ultimoSorteioEm = 0;
         animaisCapturados.clear();
         capturasCarregadas = false;
 

@@ -197,8 +197,7 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
 
         //Configura web view loader sorteio de pokemon
         webViewLoader = (WebView) findViewById(R.id.imgLoader);
-        webViewLoader.loadUrl("file:///android_asset/loading.gif");
-        webViewLoader.setBackgroundColor(Color.TRANSPARENT);
+        teste.lucasvegi.pokemongooffline.Util.LoaderGif.mostrar(webViewLoader);
         webViewLoader.setVisibility(View.GONE);
 
         //Escolhe imagem do botão de perfil de acordo com o sexo do usuário
@@ -788,32 +787,33 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
     }
 
     public void calcularLatLongMinMaxParaSorteio(Location location){
-        double kmInLongitudeDegree = 111.320 * Math.cos( location.getLatitude() / 180.0 * Math.PI);
-        double radiusInKm = 0.3;
-        double deltaLat = radiusInKm / 111.1;
-        double deltaLong = radiusInKm / kmInLongitudeDegree;
-
-        double minLat = location.getLatitude() - deltaLat;
-        double maxLat = location.getLatitude() + deltaLat;
-        double minLong = location.getLongitude() - deltaLong;
-        double maxLong = location.getLongitude() + deltaLong;
-
-        //Sorteia os animais reais no próprio aparelho (síncrono: estamos na thread de sorteio).
-        //O sorteio antigo de Pokémon (sorteiaAparecimentos) foi desligado. Logs: tag SPAWN_LOCAL.
+        //Sorteia os animais reais no próprio aparelho, no quadrado de ±300 m ao redor do jogador
+        //(síncrono: estamos na thread de sorteio). O sorteio antigo de Pokémon (sorteiaAparecimentos)
+        //foi desligado. Logs: tag SPAWN_LOCAL.
         ControladoraFachadaSingleton.getInstance().sorteiaAparecimentosAnimais(
-                location.getLatitude(), location.getLongitude(), minLat, maxLat, minLong, maxLong);
+                location.getLatitude(), location.getLongitude());
+        mostrarAnimaisSorteados();
+    }
 
-        //atualiza o mapa na thread principal
+    //atualiza o mapa na thread principal com os animais do último sorteio
+    private void mostrarAnimaisSorteados() {
         runOnUiThread(new Runnable() {
             @Override
             public void run() {
+                if (isFinishing() || isDestroyed() || map == null) return;
                 limparMarcadores();
                 plotarMarcadores();
             }
         });
+    }
 
-
-        //plotarMarcadorLatLongMinMax(location,minLat,maxLat,minLong,maxLong);
+    private void mostrarLoader(final boolean visivel) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                webViewLoader.setVisibility(visivel ? View.VISIBLE : View.GONE);
+            }
+        });
     }
 
     public void plotarMarcadorLatLongMinMax(Location location, double minLat, double maxLat, double minLong, double maxLong){
@@ -870,39 +870,52 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         startActivity(it);
     }
 
+    // Tempo mínimo com o loader na tela, para ele não só piscar quando o sorteio é instantâneo
+    private static final long LOADER_MINIMO_MS = 1500;
+
     @Override
     public void run() {
-        try {
-            while (continuaSorteando) {
+        ControladoraFachadaSingleton controladora = ControladoraFachadaSingleton.getInstance();
+        long intervaloMs = TimeUnit.MINUTES.toMillis(intervaloEntreSorteiosEmMinutos);
+        boolean primeiroCiclo = true;
+
+        while (continuaSorteando) {
+            try {
                 Log.d("SORTEIO","Acordou a Thread de sorteio!");
 
-                //atualiza o mapa na thread principal deixando loader visível
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        webViewLoader.setVisibility(View.VISIBLE);
-                    }
-                });
+                if (primeiroCiclo && controladora.temSorteioRecente(
+                        posicaoAtual.getLatitude(), posicaoAtual.getLongitude(), intervaloMs)) {
+                    // Os animais já foram sorteados durante a abertura (SplashActivity): só plota
+                    Log.d("SORTEIO","Usando os animais sorteados na abertura do jogo");
+                    mostrarAnimaisSorteados();
+                } else {
+                    // Loader visível durante o sorteio de verdade (mínimo de LOADER_MINIMO_MS)
+                    mostrarLoader(true);
+                    long inicio = System.currentTimeMillis();
+                    calcularLatLongMinMaxParaSorteio(posicaoAtual);
+                    long restante = LOADER_MINIMO_MS - (System.currentTimeMillis() - inicio);
+                    if (restante > 0) Thread.sleep(restante);
+                    mostrarLoader(false);
+                }
+                primeiroCiclo = false;
 
-                //dorme 3 segundos para deixar o loader sendo exibido
-                TimeUnit.SECONDS.sleep(3);
+                // Depois dos animais no mapa: rótulo novo/conhecido da captura (pode esperar o servidor)
+                controladora.carregarCapturasSeNecessario();
 
-                //atualiza o mapa na thread principal deixando loader invisível
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        webViewLoader.setVisibility(View.GONE);
-                    }
-                });
-
-                //Calcula raio em relação à localização e sorteia pokemons
-                calcularLatLongMinMaxParaSorteio(posicaoAtual);
-                TimeUnit.MINUTES.sleep(intervaloEntreSorteiosEmMinutos);
+                Thread.sleep(intervaloMs);
+            } catch (InterruptedException e) {
+                return;
+            } catch (Exception e) {
+                // Um ciclo com erro não pode parar o sorteio para sempre: tenta de novo no próximo
+                Log.e("SORTEIO","ERRO: " + e.getMessage(), e);
+                mostrarLoader(false);
+                try {
+                    Thread.sleep(intervaloMs);
+                } catch (InterruptedException ie) {
+                    return;
+                }
             }
-        }catch (Exception e){
-            Log.e("SORTEIO","ERRO: " + e.getMessage());
         }
-
     }
 
     @Override

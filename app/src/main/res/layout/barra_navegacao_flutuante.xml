@@ -58,7 +58,7 @@
             android:ellipsize="end"
             android:maxWidth="62dp"
             android:singleLine="true"
-            android:text="lucasvegi"
+            android:text=""
             android:textColor="@color/dock_texto_forte"
             android:textSize="9sp"
             android:textStyle="bold" />

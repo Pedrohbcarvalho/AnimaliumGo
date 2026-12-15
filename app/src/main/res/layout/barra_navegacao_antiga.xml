@@ -87,7 +87,7 @@
             android:layout_height="wrap_content"
             android:layout_below="@id/linhaBotoes"
             android:layout_marginLeft="10dp"
-            android:text="lucasvegi"
+            android:text=""
             android:textAppearance="?android:attr/textAppearanceSmall"
             android:textColor="@android:color/black" />
     </RelativeLayout>

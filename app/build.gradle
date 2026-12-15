@@ -10,13 +10,13 @@ if (arquivoChaves.exists()) {
 }
 
 android {
-    namespace 'teste.lucasvegi.pokemongooffline'
+    namespace 'labd2m.ufv.animaliumgo'
     compileSdkVersion 28
     buildFeatures {
         buildConfig true
     }
     defaultConfig {
-        applicationId 'teste.lucasvegi.pokemongooffline'
+        applicationId 'labd2m.ufv.animaliumgo'
         minSdkVersion 24
         targetSdkVersion 28
         versionCode 1

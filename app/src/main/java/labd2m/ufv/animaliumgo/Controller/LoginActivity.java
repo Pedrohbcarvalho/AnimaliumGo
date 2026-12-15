@@ -75,7 +75,9 @@ public class LoginActivity extends Activity {
 
                 if (!corpo.has("token") || !corpo.has("refreshToken")
                         || !corpo.has("user") || !corpo.get("user").isJsonObject()) {
-                    Log.e("LOGIN", "Resposta de login incompleta: " + corpo);
+                    // Só os nomes dos campos: a resposta pode trazer tokens
+                    Log.e("LOGIN", "Resposta de login incompleta. token=" + corpo.has("token")
+                            + " refreshToken=" + corpo.has("refreshToken") + " user=" + corpo.has("user"));
                     Toast.makeText(tela, "Erro ao carregar o perfil do servidor.", Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -91,7 +93,7 @@ public class LoginActivity extends Activity {
                         corpo.get("refreshToken").getAsString(),
                         login);
                 ControladoraFachadaSingleton.getInstance().salvarUsuarioDaNuvem(login, perfil);
-                Log.d("LOGIN", "Perfil carregado: " + perfil.getNome() + " (nível " + perfil.getNivel() + ")");
+                Log.d("LOGIN", "Perfil carregado (nível " + perfil.getNivel() + ")");
 
                 tela.startActivity(new Intent(tela, MapActivity.class));
                 tela.finish();

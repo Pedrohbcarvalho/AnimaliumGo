@@ -21,6 +21,7 @@ import okhttp3.Route;
 import okhttp3.logging.HttpLoggingInterceptor;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
+import labd2m.ufv.animaliumgo.BuildConfig;
 import labd2m.ufv.animaliumgo.Controller.LoginActivity;
 import labd2m.ufv.animaliumgo.Util.MyApp;
 import labd2m.ufv.animaliumgo.Util.TokenManager;
@@ -75,7 +76,9 @@ public class RetrofitClient {
 
     private static OkHttpClient.Builder clienteBase() {
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
-        logging.setLevel(HttpLoggingInterceptor.Level.BODY);
+        // Corpo das requisições (senha, tokens, e-mail) só no build de debug; na versão da Play, nada
+        logging.setLevel(BuildConfig.DEBUG ? HttpLoggingInterceptor.Level.BODY : HttpLoggingInterceptor.Level.NONE);
+        logging.redactHeader("Authorization");
 
         return new OkHttpClient.Builder()
                 // Conectar é rápido mesmo com o Render "dormindo"; sem internet de verdade

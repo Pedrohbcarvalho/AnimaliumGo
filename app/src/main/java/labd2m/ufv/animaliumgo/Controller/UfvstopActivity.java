@@ -50,7 +50,7 @@ public class UfvstopActivity extends Activity {
         Pkstp = pokestop;
         Cursor cTradutor = BancoDadosSingleton.getInstance().buscar("traducao trad",
                 new String[]{"trad.portugues portugues"},
-                "trad.ingles = '" + pokestop.getDescri() + "'",
+                "trad.ingles = ?", new String[]{String.valueOf(pokestop.getDescri())},
                 "");
         if (cTradutor.getCount()>0) {
             while (cTradutor.moveToNext()) {

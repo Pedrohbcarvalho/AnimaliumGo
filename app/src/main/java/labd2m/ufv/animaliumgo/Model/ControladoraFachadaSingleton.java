@@ -20,7 +20,6 @@ import com.google.android.libraries.places.api.net.FetchPlaceRequest;
 import com.google.android.libraries.places.api.net.PlacesClient;
 import com.google.android.libraries.places.api.net.FindCurrentPlaceRequest;
 import com.google.android.libraries.places.api.model.PlaceLikelihood;
-import com.google.maps.model.PlacesSearchResult;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -335,7 +334,7 @@ public final class ControladoraFachadaSingleton {
     // Metodo auxiliar apenas para limpar o getPokestops
     private void processarBancoDeDados(Ufvstop pokestop) {
         Cursor c = BancoDadosSingleton.getInstance().buscar("pokestop",
-                new String[]{"disponivel"}, "idPokestop = '" + pokestop.getID() + "'", "");
+                new String[]{"disponivel"}, "idPokestop = ?", new String[]{String.valueOf(pokestop.getID())}, "");
 
         if (c.getCount() > 0 && c.moveToNext()) {
             pokestop.setDisponivel(c.getInt(c.getColumnIndex("disponivel")) != 0);

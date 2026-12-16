@@ -300,6 +300,7 @@ public final class ControladoraFachadaSingleton {
         // Chama o nearby search para obter os lugares
         NearbySearch.run(localizacaoUsuario).addOnSuccessListener(response -> {
             List<Place> places = response.getPlaces();
+            Log.d("PGO", "Busca de UFVStops: " + places.size() + " lugar(es) num raio de 300 m");
 
             if (places.isEmpty()) {
                 listener.onPokestopsCarregados(listaFinal);
@@ -328,7 +329,7 @@ public final class ControladoraFachadaSingleton {
                     }
                 });
             }
-        }).addOnFailureListener(e -> Log.e("PGO", "Erro na busca: " + e.getMessage()));
+        }).addOnFailureListener(e -> Log.e("PGO", "Erro na busca de UFVStops", e));
     }
 
     // Metodo auxiliar apenas para limpar o getPokestops

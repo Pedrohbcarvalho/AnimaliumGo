@@ -732,6 +732,8 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
                     }
                 }
             });
+        } else {
+            Log.w("PGO", "UFVStops não buscados: o marcador do jogador ainda não existe");
         }
     }
 

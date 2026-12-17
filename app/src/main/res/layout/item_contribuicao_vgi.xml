@@ -63,7 +63,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Badge de XP (só para aprovados) -->
+            <!-- Badge de XP: +200 XP (aprovado) ou -200 XP (rejeitado); some no pendente -->
             <LinearLayout
                 android:id="@+id/badgeXp"
                 android:layout_width="wrap_content"
@@ -81,6 +81,7 @@
                 android:visibility="gone">
 
                 <ImageView
+                    android:id="@+id/imgXp"
                     android:layout_width="13dp"
                     android:layout_height="13dp"
                     android:importantForAccessibility="no"

@@ -1,133 +1,174 @@
-# [Pokémon GO Clone][pokemon-go-repo]
-
-## Table of Contents
-
-* __[Introduction](#introduction)__
-* __[Resources applied in pokemon go clone](#resources-applied-in-pokemon-go-clone)__
-* __[Application features](#application-features)__
-  * [Screenshots](#screenshots)
-  * [Demonstration Video](#demonstration-video)
-* __[Technical Documentation](#technical-documentation)__
-* __[About](#about)__
-
-## Introduction
-
-In order to teach my students the fundamentals of programming for mobile devices, in 2017 I took advantage of the then-recent release of the Pokémon GO game (Android, iOS) and developed this Android version of the game similar to the one originally created by Niantic.
-
-I used this application to demonstrate in the classroom how to program using the main features of a mobile device and I provided students with all the [documentation](#technical-documentation) for the application, without giving the source code at first. The students were divided into groups and each group had to implement the same project, which had already been previously analyzed and documented by me. In addition to practicing development technologies for mobile devices, this work aimed to provide students with the experience of participating in a ``software engineering laboratory``, implementing a backlog of features as a team, following a pre-defined schedule and quality standards, all this using the SCRUM agile method to manage the project.
-
-After the end of the course in 2017, I used this public GitHub repository to make the source code of this didactic experience available, thus allowing new collaborators to contribute to the evolution of this project.
-
-In 2020, many additional features were collaboratively implemented by another group of students. These novel features are documented as [issues](#issues-doc).
-
-[▲ back to Index](#table-of-contents)
-
-## Resources applied in Pokemon GO clone
-
-To develop this project, I used native application development resources for Android. More specifically, these were the main resources used and demonstrated to students through this app:
-
-* Basic Android Concepts
-* Navigation between screens
-* Activity Lifecycle
-* GUI - layout managers
-* GUI - different types of views
-* GUI - Fragments
-* Threads, Handler and AsyncTask
-* Client-server communication with HTTP and JSON
-* Data persistence with SQLite
-* Intents and Intent Filters
-* Multimedia – audio and camera
-* Use of Maps and Routes (Google Maps API, Places SDK and Directions API)
-* Geolocation
-* Communication via network (Bluetooth)
-* Support for different screen sizes
-* Moving an image around the screen using touch
-* Gyroscope sensor
-* Use of design and architectural patterns
-
-[▲ back to Index](#table-of-contents)
-
-## Application features
-
-As my goal with this application was purely didactic, not all features of the original game were implemented. I selected the following features for implementation:
-
-* __Register user__ (trainer avatar defined according to gender)
-* __Login/Logout__
-* __Search for Pokémon__ (walk around the map, seeing random Pokémon scattered within a dynamic radius updated according to the trainer's geolocation. Pokémon respawn every 3 minutes.)
-* __Catch Pokémon__ (after clicking on a Pokémon on the map, an augmented reality simulation is presented using the camera, gyroscope, sound effects, and moving objects on the screen via touch)
-* __Pokémon trainer profile__ (Catch history and more)
-* __Pokédex__ (View all pokemon ever caught among the 151 pokemon of the first generation)
-* __Pokédex details__ (See types of all pokemon and locations on the map where they have already been found/captured)
-* __PokéStops__ (Specific points marked on the map, usually buildings and historic places where the main character can find Pokémon eggs.)
-* __Hatch Eggs__ (Eggs are available at PokéStops around the map. When the player gets close enough to a PokéStop and interacts with it, he gains items, which are usually eggs. To hatch an egg, simply walk the distance indicated by the egg (two, five, or ten kilometers) for the egg to hatch and you get a new Pokémon.)
-* __Trace a route to a distant Pokémon__ (To try to catch an existing Pokémon on the map, the player must be within a minimum distance of it. Whenever the player interacts with a Pokémon that is not within this minimum distance, the game shows the player a route on the map between the Pokémon and the trainer. After the route is traced and the trainer starts moving, it is warned when the pokémon is within the minimum distance. Feature implemented using the Google Directions API)
-* __Pokémon Trading__ (Allow nearby users to use a Bluetooth connection to trade Pokemon they've caught before)
-* __Pokémon Evolution__ (When capturing a Pokémon, it comes with specific candies of that species. When a certain amount of candies from an evolutionary line is accumulated, the trainer can evolve a Pokémon of this belonging to that evolutionary line)
-* __Trainer experience points__ (Whenever a trainer catch or evolves a Pokémon, interacts with a PokéStop, or hatches an egg, the trainer gains experience points and can level up.)
-
-### Screenshots
-
-The next screens implement some of the main features mentioned above:
-
 <div align="center">
-  <img width="35%" src="https://user-images.githubusercontent.com/17458700/214350632-7ce44635-1762-44e8-99ad-f754919128c6.png?raw=true">
-  <img width="35%" src="https://user-images.githubusercontent.com/17458700/214350620-09ac0e90-939b-4a1d-8a01-e0a8efd280d0.png?raw=true">
-</div>
-<div align="center">
-  <img width="35%" src="https://user-images.githubusercontent.com/17458700/214350606-9d7a72c8-f3cb-4551-83fd-6203e71fef8b.png?raw=true">
-  <img width="35%" src="https://user-images.githubusercontent.com/17458700/214350229-586166d0-74c7-4d1e-b2bd-d1feae85cc14.png?raw=true">
-</div>
-<div align="center">
-  <img width="35%" src="https://user-images.githubusercontent.com/17458700/214350614-f0929f90-0615-476d-a6d1-cfe979594a2e.png?raw=true">
-  <img width="35%" src="https://user-images.githubusercontent.com/17458700/214350628-bd363f66-8c66-405a-a7b4-7aa08c86d5e7.png?raw=true">
-</div>
-<div align="center">
-  <img width="35%" src="https://user-images.githubusercontent.com/17458700/214350630-9f6a32ae-8e0f-4d89-b3ef-06c1fcee542b.png?raw=true">
-  <img width="35%" src="https://user-images.githubusercontent.com/17458700/214350617-31da4875-c4cc-423b-a545-eeb57625a084.png?raw=true">
-</div>
-<div align="center">
-  <img width="35%" src="https://user-images.githubusercontent.com/17458700/214350626-ecd60447-2fa3-4e32-830a-a3e9c8e44705.png?raw=true">
-  <img width="35%" src="https://user-images.githubusercontent.com/17458700/214350623-f12051e5-23a4-4bd0-a723-b8fb29ff2fe2.png?raw=true">
-  <br><br>
+  <img width="320" src="app/src/main/res/drawable/logo_animalium_go.png" alt="Animálium GO">
+
+  <p><strong>Jogo de exploração da fauna da Zona da Mata Mineira com geolocalização e realidade aumentada</strong></p>
 </div>
 
-The navigation flow of the screens follows the storyboard presented below:
+## Sumário
+
+* [Sobre](#sobre)
+* [Funcionalidades](#funcionalidades)
+* [Telas](#telas)
+* [Arquitetura](#arquitetura)
+* [Engenharia de software](#engenharia-de-software)
+* [Como executar](#como-executar)
+* [Sistema web](#sistema-web)
+* [Origem do projeto](#origem-do-projeto)
+* [Créditos](#créditos)
+
+## Sobre
+
+O **Animálium GO** é um jogo para Android em que o jogador explora o mundo real para encontrar e catalogar a fauna da Zona da Mata Mineira. As espécies, os habitats, as ilustrações e os dados biológicos foram levantados por colaboradores do Departamento de Biologia Animal da Universidade Federal de Viçosa (UFV).
+
+O jogo trabalha com dois tipos de encontro com a fauna:
+
+* **Virtual:** o aplicativo sorteia animais que representam espécies reais da região. Eles aparecem no mapa de acordo com a zona de habitat, o período do dia, o clima e os eventos ativos, e são catalogados por meio da realidade aumentada.
+* **Real:** quando o jogador avista um animal na natureza, ele pode fotografá-lo e enviar um relato de **informação geográfica voluntária (VGI)**. Depois de validado por um especialista no painel web, o relato aumenta a chance de a espécie aparecer no jogo nas redondezas do avistamento.
+
+O projeto foi desenvolvido como Trabalho de Conclusão de Curso em Ciência da Computação na UFV, no laboratório LABD2M.
+
+[▲ voltar ao sumário](#sumário)
+
+## Funcionalidades
+
+* **Conta e sessão:** cadastro e login feitos pelo servidor. O aplicativo guarda apenas os *tokens* de sessão, nunca a senha.
+* **Exploração do mapa:** a cada minuto, o aplicativo sorteia dez animais num raio de cerca de 300 metros ao redor do jogador. O sorteio considera as zonas de habitat de cada espécie, o período do dia (diurno, noturno ou crepuscular), os relatos VGI aprovados, os eventos ativos e a chuva, consultada no Open-Meteo.
+* **Catalogação em realidade aumentada:** o animal aparece sobre a imagem da câmera, e o jogador o encontra girando o celular (giroscópio) e o mantém dentro do círculo central por três segundos. O servidor confere se o local e o horário são coerentes com o habitat e o hábito da espécie.
+* **Diário de Espécies:** lista as espécies obtidas, com taxonomia, habitat, hábito, dieta, dimensões, periculosidade e status de conservação (IUCN). Também funciona sem conexão.
+* **Mapa de registros:** mostra no mapa onde cada espécie foi obtida.
+* **Relatos VGI:** foto do animal real, espécie e localização. Sem internet, o relato fica numa fila local e é reenviado automaticamente. Relatos de jogadores no nível 10 ou acima são aprovados automaticamente.
+* **UFVStops:** pontos de interesse reais (Google Places) que dão experiência e ovos.
+* **Ovos:** o jogador incuba até três ovos no ninho e os choca caminhando. Na eclosão, o servidor sorteia uma ave da região.
+* **Rotas:** rota a pé até animais e UFVStops fora do alcance, obtida pelo servidor (API Directions).
+* **Trocas:** troca de espécies entre jogadores próximos via Bluetooth, com o registro validado pelo servidor.
+* **Progressão:** pontos de experiência (XP) e nível calculados pelo servidor.
+
+[▲ voltar ao sumário](#sumário)
+
+## Telas
 
 <div align="center">
-  <img width="100%" src="https://user-images.githubusercontent.com/17458700/214377843-4772c956-9136-4d8c-97f3-43d91bd96e19.png?raw=true">
-  <br><br>
+  <img width="30%" src="docs/telas/mapa.jpg" alt="Mapa com animais e UFVStops">
+  <img width="30%" src="docs/telas/catalogacao_procura.jpg" alt="Procurando o animal na câmera">
+  <img width="30%" src="docs/telas/catalogacao_sucesso.jpg" alt="Animal catalogado">
+</div>
+<div align="center">
+  <img width="30%" src="docs/telas/relato_especie.jpg" alt="Escolha da espécie do relato VGI">
+  <img width="30%" src="docs/telas/contribuicoes.jpg" alt="Minhas contribuições VGI">
+  <img width="30%" src="docs/telas/evento.jpg" alt="Espécies de um evento no mapa">
 </div>
 
-[▲ back to Index](#table-of-contents)
-___
+[▲ voltar ao sumário](#sumário)
 
-### Demonstration Video
+## Arquitetura
 
-The video below (pt-BR) shows the complete app in action. 
+O aplicativo segue o padrão **Model-View-Controller (MVC)** do Android:
 
-[![Pokémon GO Clone presentation](https://user-images.githubusercontent.com/17458700/214458048-0630f62b-dcef-42ec-9943-c4d17a2be21a.png)](https://www.youtube.com/embed/akgI7fmcn4E)
+```
+app/src/main/java/labd2m/ufv/animaliumgo/
+├── Controller/   Activities: telas, ciclo de vida e eventos de interface
+├── Model/        Entidades, regras do jogo, sorteio de aparições e cliente da API (Retrofit)
+├── View/         Adapters das listas e componentes visuais (mira, marcadores)
+└── Util/         Banco local (SQLite), utilitários de sessão, rede e permissões
+```
 
-[▲ back to Index](#table-of-contents)
+* **Servidor:** todas as regras críticas (catalogação, XP, ovos, relatos) são validadas pela API REST do sistema web. O aplicativo não decide quanto XP ganha, só informa a ação realizada.
+* **Funcionamento sem internet:** o catálogo de espécies, os eventos, os relatos aprovados e o Diário ficam numa cópia local, então o sorteio é feito no próprio aparelho. Relatos VGI sem conexão vão para uma fila local.
+* **Serviços externos:** Google Maps SDK (mapa), Places SDK 4.0 (UFVStops), Open-Meteo (chuva) e, pelo servidor, a API Directions (rotas).
 
-## Technical Documentation
+[▲ voltar ao sumário](#sumário)
 
-The complete technical documentation of this project (pt-BR), including its functional requirements, non-functional requirements, structural and behavioral modeling can be found at this [link][pokemon-go-documentation].
+## Engenharia de software
 
-[▲ back to Index](#table-of-contents)
+### Requisitos funcionais do aplicativo
 
-## About
+| Módulo | Requisitos |
+|---|---|
+| Sessão | Splash screen, sessão ativa, login, cadastro e logout (RF-A01 a RF-A05) |
+| Exploração | Geolocalização, marcador do perfil, música tema, sorteio de animais, chamada do animal, rotas e música da interação (RF-A06 a RF-A12) |
+| Catalogação | Realidade aumentada, aviso de espécie inédita, catalogação por enquadramento e registro no servidor (RF-A13 a RF-A16) |
+| Consulta | Perfil, mapa de registros, Diário de Espécies e detalhes da espécie (RF-A17 a RF-A20) |
+| VGI | Relatar avistamento, fila para envio posterior e minhas contribuições (RF-A21 a RF-A23) |
+| Progressão | Experiência e nível, UFVStops, incubação e eclosão de ovos (RF-A24 a RF-A26) |
+| Troca | Troca de espécies entre jogadores (RF-A27) |
 
-This project was developed during the course "Programming for Mobile Devices" of the undergraduate in Computer Science at Federal University of Viçosa (Brazil). It sought to reproduce the main features of the original game, with a purely didactic and pedagogical purpose. This game is not marketed or distributed to end users.
+A descrição completa dos requisitos funcionais e não funcionais e dos 25 casos de uso está na monografia do projeto (Apêndices A e B).
 
-The UFV Computer Science undergraduate course website published a note detailing this experience a little more. This note is in Brazilian Portuguese and can be accessed at this [link][pokemon-go-site-ccp].
+### Casos de uso do aplicativo
 
-* __Pokémon is a brand owned by Nintendo Co. Ltd., Creatures Inc., and Game Freak Inc.__
-* __Pokémon GO was originally developed by Niantic Inc., and Nintendo Co. Ltd.__
+<div align="center">
+  <img width="55%" src="docs/diagramas/casos_de_uso.png" alt="Diagrama de casos de uso do aplicativo">
+</div>
 
-[▲ back to Index](#table-of-contents)
+### Catalogação de um animal (UC05)
 
-<!-- Links -->
-[pokemon-go-repo]: https://github.com/labd2m/PokemonGoCloneOffline
-[pokemon-go-documentation]: https://github.com/INF311/PokemonGoCloneOffline/files/5277308/projeto_pokemon_go_clone.pdf
-[pokemon-go-site-ccp]: https://ccp.ufv.br/informativo/alunos-de-ciencia-da-computacao-desenvolvem-jogo-similar-ao-pokemon-go-em-uma-disciplina/
-[issues-doc]: https://github.com/labd2m/PokemonGoCloneOffline/issues
+<div align="center">
+  <img width="60%" src="docs/diagramas/atividade_catalogacao.png" alt="Diagrama de atividade da catalogação">
+</div>
+
+### Envio e validação de um relato VGI (UC11 e UC23)
+
+<div align="center">
+  <img width="100%" src="docs/diagramas/atividade_vgi.png" alt="Diagrama de atividade do relato VGI">
+</div>
+
+O diagrama entidade-relacionamento do banco de dados está no repositório do [sistema web](#sistema-web).
+
+[▲ voltar ao sumário](#sumário)
+
+## Como executar
+
+**Requisitos:** Android Studio com o JDK 21 embutido (`jbr`), Android SDK 36 e um aparelho com Android 7.0 (API 24) ou superior. No emulador, o Google Maps pode não carregar, então mapa, UFVStops e catalogação são melhor testados num celular real.
+
+1. Crie o arquivo `chaves.properties` na raiz do projeto com as chaves do Google Cloud. Ele não vai para o Git.
+   ```properties
+   MAPS_API_KEY=sua_chave_do_maps_sdk_for_android
+   PLACES_API_KEY=sua_chave_do_places_sdk
+   ```
+2. Abra o projeto no Android Studio, ou compile pelo terminal:
+   ```bash
+   ./gradlew assembleDebug
+   ```
+3. O endereço da API fica em `Model/RetrofitClient.java` (`BASE_URL`). Por padrão, o aplicativo usa o servidor publicado.
+
+[▲ voltar ao sumário](#sumário)
+
+## Sistema web
+
+O jogo depende de um sistema web, com uma API REST (Node.js, Express e Prisma sobre o Supabase) e um painel administrativo (React). No painel, especialistas cadastram as espécies e suas zonas de habitat, validam os relatos VGI e criam eventos.
+
+* Código da API: [labd2m/AnimaliumGO-web](https://github.com/labd2m/AnimaliumGO-web)
+* Painel web: [animalium-go-web.vercel.app](https://animalium-go-web.vercel.app/)
+* Política de privacidade: [animalium-go-web.vercel.app/privacidade](https://animalium-go-web.vercel.app/privacidade)
+
+[▲ voltar ao sumário](#sumário)
+
+## Origem do projeto
+
+O Animálium GO nasceu como uma reformulação do **Pokémon GO Clone**, um projeto didático criado pelo Prof. Lucas Francisco da Matta Vegi na disciplina INF 311 (Programação para Dispositivos Móveis) da UFV e expandido por turmas seguintes. A estrutura de mapa, sensores e câmera foi reaproveitada, e toda a identidade, as regras e os dados foram substituídos pelo contexto da Biologia Animal:
+
+| Funcionalidade herdada | Situação | Como ficou no Animálium GO |
+|---|---|---|
+| Registro e autenticação | Adaptada | Autenticação feita pelo servidor; o aplicativo não armazena a senha |
+| Mapa e geolocalização | Mantida | Mesmo funcionamento, com nova identidade visual |
+| Aparecimento de criaturas | Substituída | Sorteio por zonas de habitat, período do dia, relatos VGI, eventos e clima |
+| Captura | Substituída | Catalogação por enquadramento em realidade aumentada |
+| Catálogo de criaturas | Adaptada | Diário de Espécies, com dados do servidor e cópia local |
+| Perfil e experiência | Adaptada | Experiência e nível calculados pelo servidor |
+| Pontos de interesse | Adaptada | UFVStops obtidas pelo Places SDK 4.0 |
+| Incubação de ovos | Adaptada | Os ovos ficam no servidor, que sorteia uma ave na eclosão |
+| Traçado de rotas | Adaptada | Rota a pé obtida por intermédio do servidor |
+| Trocas entre jogadores | Adaptada | Troca de espécies via Bluetooth, validada pelo servidor |
+| Evolução de criaturas | Desativada | Sem correspondência no contexto biológico |
+
+O histórico completo do projeto original continua disponível no histórico de commits deste repositório e no repositório [labd2m/PokemonGoCloneOffline](https://github.com/labd2m/PokemonGoCloneOffline).
+
+[▲ voltar ao sumário](#sumário)
+
+## Créditos
+
+* **Desenvolvimento:** Pedro Henrique Barbosa Carvalho
+* **Orientação:** Prof. Lucas Francisco da Matta Vegi (LABD2M, Departamento de Informática, UFV)
+* **Coorientação e dados biológicos:** Profa. Sirlene Souza Rodrigues Sartori e graduandos de Ciências Biológicas (Departamento de Biologia Animal, UFV)
+
+[▲ voltar ao sumário](#sumário)

@@ -6,7 +6,7 @@
     android:layout_height="fill_parent"
     android:layout_weight="1"
     android:orientation="horizontal"
-    tools:context="teste.lucasvegi.pokemongooffline.Controller.CapturaActivity">
+    tools:context="labd2m.ufv.animaliumgo.Controller.CapturaActivity">
  
     <include
         android:id="@+id/imagemAR"

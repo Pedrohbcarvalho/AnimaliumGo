@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context="teste.lucasvegi.pokemongooffline.Controller.SplashActivity"
+    tools:context="labd2m.ufv.animaliumgo.Controller.SplashActivity"
     >
 
     <ImageView
@@ -20,7 +20,7 @@
         <ImageView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:id="@+id/logoPokemonGo"
+            android:id="@+id/logoAnimaliumGo"
             android:src="@drawable/logo_animalium_go"
             android:layout_alignParentTop="true"
             android:layout_centerHorizontal="true"
@@ -34,7 +34,7 @@
             android:layout_width="60dp"
             android:layout_height="wrap_content"
             android:id="@+id/loaderSplash"
-            android:layout_below="@+id/logoPokemonGo"
+            android:layout_below="@+id/logoAnimaliumGo"
             android:layout_centerHorizontal="true"
             android:layout_margin="15dp"
             />

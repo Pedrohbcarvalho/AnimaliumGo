@@ -58,7 +58,7 @@
             android:ellipsize="end"
             android:maxWidth="62dp"
             android:singleLine="true"
-            android:text="lucasvegi"
+            android:text=""
             android:textColor="@color/dock_texto_forte"
             android:textSize="9sp"
             android:textStyle="bold" />
@@ -134,11 +134,11 @@
         android:contentDescription="Diário"
         android:focusable="true"
         android:gravity="center"
-        android:onClick="clickPokedex"
+        android:onClick="clickDiario"
         android:orientation="vertical">
 
         <ImageView
-            android:id="@+id/botaoPokedex"
+            android:id="@+id/botaoDiario"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:importantForAccessibility="no"

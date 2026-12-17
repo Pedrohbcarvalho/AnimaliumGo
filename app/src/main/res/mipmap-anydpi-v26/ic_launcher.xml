@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone adaptativo (Android 8+): a capivara fica no fundo e o launcher recorta no formato dele
+     (círculo, squircle...). No Android 7 vale o mipmap-*/ic_launcher.png legado. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_fundo" />
+    <foreground android:drawable="@android:color/transparent" />
+</adaptive-icon>

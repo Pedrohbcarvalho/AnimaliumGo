@@ -59,7 +59,7 @@
                 android:onClick="clickOvo" />
 
             <ImageButton
-                android:id="@+id/botaoPokedex"
+                android:id="@+id/botaoDiario"
                 android:layout_width="0dp"
                 android:layout_height="58dp"
                 android:layout_weight="1"
@@ -67,7 +67,7 @@
                 android:background="@android:color/transparent"
                 android:scaleType="fitCenter"
                 android:src="@drawable/diario"
-                android:onClick="clickPokedex" />
+                android:onClick="clickDiario" />
 
             <ImageButton
                 android:id="@+id/botaoVgi"
@@ -87,7 +87,7 @@
             android:layout_height="wrap_content"
             android:layout_below="@id/linhaBotoes"
             android:layout_marginLeft="10dp"
-            android:text="lucasvegi"
+            android:text=""
             android:textAppearance="?android:attr/textAppearanceSmall"
             android:textColor="@android:color/black" />
     </RelativeLayout>

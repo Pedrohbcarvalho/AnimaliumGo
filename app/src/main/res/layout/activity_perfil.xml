@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context="teste.lucasvegi.pokemongooffline.Controller.PerfilActivity">
+    tools:context="labd2m.ufv.animaliumgo.Controller.PerfilActivity">
 
     <RelativeLayout
         android:layout_width="match_parent"
@@ -57,7 +57,7 @@
                 android:text="nome do usuário"
                 android:textStyle="bold"
                 android:textAppearance="?android:attr/textAppearanceLarge"
-                android:id="@+id/txtNomeTreinadorPerfil"/>
+                android:id="@+id/txtNomeJogadorPerfil"/>
 
             <ProgressBar
                 android:id="@+id/progressBar"
@@ -99,8 +99,8 @@
                 android:adjustViewBounds="true"
                 android:layout_marginBottom="5dp"
                 android:layout_marginTop="10dp"
-                android:id="@+id/imgTreinadorPerfil"
-                android:layout_below="@+id/txtNomeTreinadorPerfil"
+                android:id="@+id/imgJogadorPerfil"
+                android:layout_below="@+id/txtNomeJogadorPerfil"
                 android:layout_centerHorizontal="true"
                 android:src="@drawable/male_grande"/>
 
@@ -108,7 +108,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:id="@+id/labelInicioAventuraPerfil"
-                android:layout_below="@+id/imgTreinadorPerfil"
+                android:layout_below="@+id/imgJogadorPerfil"
                 android:layout_centerHorizontal="true"
                 android:text="Início da Aventura:"
                 android:textStyle="bold"
@@ -189,6 +189,33 @@
                 android:layout_centerHorizontal="true"
                 android:layout_below="@+id/buttonRegistrosVgi"
                 android:onClick="clickLogout"/>
+
+            <!-- Discretos de propósito: ficam longe dos botões principais para não serem tocados sem querer -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:padding="8dp"
+                android:text="Política de privacidade"
+                android:id="@+id/txtPoliticaPrivacidade"
+                android:textColor="#1B5E20"
+                android:textSize="14sp"
+                android:layout_centerHorizontal="true"
+                android:layout_below="@+id/button"
+                android:onClick="clickPoliticaPrivacidade"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:padding="8dp"
+                android:text="Excluir minha conta"
+                android:id="@+id/txtExcluirConta"
+                android:textColor="#B3261E"
+                android:textSize="14sp"
+                android:layout_centerHorizontal="true"
+                android:layout_below="@+id/txtPoliticaPrivacidade"
+                android:onClick="clickExcluirConta"/>
 
         </RelativeLayout>
 

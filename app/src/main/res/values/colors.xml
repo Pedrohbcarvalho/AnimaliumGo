@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="pokestopBorder">#23D7F6</color>
+    <color name="ufvstopBorder">#23D7F6</color>
 
     <!-- Paleta da tela Detalhes do Animal (protótipo Stitch) -->
     <color name="primary">#006B2C</color>

@@ -45,12 +45,12 @@ public class AdapterTrocaAnimais extends BaseAdapter {
 
         Animal especie = especies.get(position);
 
-        ((TextView) view.findViewById(R.id.txtNomePokemonPokedex)).setText(especie.getNomePopular());
+        ((TextView) view.findViewById(R.id.txtNomeEspecieDiario)).setText(especie.getNomePopular());
         // Quantidade e número não se aplicam às espécies
-        view.findViewById(R.id.txtNumeroPossuidosPokedex).setVisibility(View.GONE);
-        view.findViewById(R.id.txtNumeroPokemonPokedex).setVisibility(View.GONE);
+        view.findViewById(R.id.txtNumeroPossuidosDiario).setVisibility(View.GONE);
+        view.findViewById(R.id.txtNumeroEspecieDiario).setVisibility(View.GONE);
 
-        ImageView foto = (ImageView) view.findViewById(R.id.imagemPokemonPokedex);
+        ImageView foto = (ImageView) view.findViewById(R.id.imagemEspecieDiario);
         foto.setImageDrawable(null);
         int lado = (int) ViewUnitsUtil.convertDpToPixel(LADO_FOTO_DP);
         ImagemRemotaUtil.carregarImagem(foto, especie.getFotoUrl(), lado, null);

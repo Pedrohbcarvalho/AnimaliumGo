@@ -28,7 +28,7 @@
             android:onClick="clickVoltar"/>
 
         <TextView
-            android:id="@+id/txtTituloPokedex"
+            android:id="@+id/txtTituloDiario"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_centerVertical="true"

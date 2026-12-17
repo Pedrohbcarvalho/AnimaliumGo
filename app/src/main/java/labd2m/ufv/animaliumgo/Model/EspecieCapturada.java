@@ -5,19 +5,19 @@ import java.util.ArrayList;
 /**
  * Created by Lucas on 08/12/2016.
  */
-public class PokemonCapturado {
+public class EspecieCapturada {
     private double latitude;
     private double longitude;
     private String dtCaptura;
     private int estaBloqueado;
 
-    protected PokemonCapturado(double latitude, double longitude, String dtCaptura){
+    protected EspecieCapturada(double latitude, double longitude, String dtCaptura){
         this.latitude = latitude;
         this.longitude = longitude;
         this.dtCaptura = dtCaptura;
     }
 
-    public PokemonCapturado() {
+    public EspecieCapturada() {
     }
 
     public double getLatitude() {

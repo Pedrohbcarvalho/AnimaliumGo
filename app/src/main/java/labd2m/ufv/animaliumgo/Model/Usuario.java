@@ -25,7 +25,7 @@ public class Usuario {
     private String sexo;
     private String foto;
     private String dtCadastro;
-    private Map<Pokemon,List<PokemonCapturado>> pokemons;
+    private Map<Especie,List<EspecieCapturada>> especies;
     private int nivel;
     private int xp;
 
@@ -35,7 +35,7 @@ public class Usuario {
 
     protected Usuario(String lg) {
         this.login = lg;
-        pokemons = new HashMap<Pokemon, List<PokemonCapturado>>();
+        especies = new HashMap<Especie, List<EspecieCapturada>>();
 
         preencherCapturas();
     }
@@ -80,8 +80,8 @@ public class Usuario {
         this.dtCadastro = dtCadastro;
     }
 
-    public Map<Pokemon, List<PokemonCapturado>> getPokemons() {
-        return pokemons;
+    public Map<Especie, List<EspecieCapturada>> getEspecies() {
+        return especies;
     }
 
     public int getNivel() {
@@ -106,49 +106,49 @@ public class Usuario {
         try {
             Log.i("DAO_USER", "Preenchendo capturas...");
 
-            //Select p.idPokemon idPokemon, pu.latitude latitude, pu.longitude longitude, pu.dtCaptura dtCaptura from pokemon p, usuario u, pokemonusuario pu where p.idPokemon = pu.idPokemon and u.login = pu.login and u.login = login
-            Cursor cPkmn = BancoDadosSingleton.getInstance().buscar("pokemon p, usuario u, pokemonusuario pu",
-                    new String[]{"p.idPokemon idPokemon", "pu.latitude latitude", "pu.longitude longitude", "pu.dtCaptura dtCaptura", "pu.estaBloqueado estaBloqueado"},
-                    "p.idPokemon = pu.idPokemon and u.login = pu.login and u.login = ?",
+            //Select p.idEspecie idEspecie, pu.latitude latitude, pu.longitude longitude, pu.dtCaptura dtCaptura from especie p, usuario u, especieusuario pu where p.idEspecie = pu.idEspecie and u.login = pu.login and u.login = login
+            Cursor cEsp = BancoDadosSingleton.getInstance().buscar("especie p, usuario u, especieusuario pu",
+                    new String[]{"p.idEspecie idEspecie", "pu.latitude latitude", "pu.longitude longitude", "pu.dtCaptura dtCaptura", "pu.estaBloqueado estaBloqueado"},
+                    "p.idEspecie = pu.idEspecie and u.login = pu.login and u.login = ?",
                     new String[]{this.login},
-                    "p.idPokemon asc");
+                    "p.idEspecie asc");
 
-            //obtem lista de pokemons da controladora geral
-            List<Pokemon> listPkmn = ControladoraFachadaSingleton.getInstance().getPokemons();
+            //obtem lista de especies da controladora geral
+            List<Especie> listaEsp = ControladoraFachadaSingleton.getInstance().getEspecies();
 
-            while (cPkmn.moveToNext()) {
+            while (cEsp.moveToNext()) {
 
-                int idPkmn = cPkmn.getColumnIndex("idPokemon");
-                int lat = cPkmn.getColumnIndex("latitude");
-                int longi = cPkmn.getColumnIndex("longitude");
-                int dtCaptura = cPkmn.getColumnIndex("dtCaptura");
-                int estaBloqueado = cPkmn.getColumnIndex("estaBloqueado");
+                int idEsp = cEsp.getColumnIndex("idEspecie");
+                int lat = cEsp.getColumnIndex("latitude");
+                int longi = cEsp.getColumnIndex("longitude");
+                int dtCaptura = cEsp.getColumnIndex("dtCaptura");
+                int estaBloqueado = cEsp.getColumnIndex("estaBloqueado");
 
-                //procura o pokemon retornado do banco na lista de pokemons da controladora geral
-                for (Pokemon pokemon : listPkmn) {
-                    if (pokemon.getNumero() == cPkmn.getInt(idPkmn)) {
+                //procura o especie retornado do banco na lista de especies da controladora geral
+                for (Especie especie : listaEsp) {
+                    if (especie.getNumero() == cEsp.getInt(idEsp)) {
 
-                        //cria objeto PokemonCapturado com informações vindas do banco
-                        PokemonCapturado pc = new PokemonCapturado();
-                        pc.setLatitude(cPkmn.getDouble(lat));
-                        pc.setLongitude(cPkmn.getDouble(longi));
-                        pc.setDtCaptura(cPkmn.getString(dtCaptura));
-                        pc.setEstaBloqueado(cPkmn.getInt(estaBloqueado));
+                        //cria objeto EspecieCapturada com informações vindas do banco
+                        EspecieCapturada pc = new EspecieCapturada();
+                        pc.setLatitude(cEsp.getDouble(lat));
+                        pc.setLongitude(cEsp.getDouble(longi));
+                        pc.setDtCaptura(cEsp.getString(dtCaptura));
+                        pc.setEstaBloqueado(cEsp.getInt(estaBloqueado));
 
-                        //verifica se lista de algum pokemon ainda não existe
-                        if(pokemons.get(pokemon) == null) {
-                            pokemons.put(pokemon, new ArrayList<PokemonCapturado>());
+                        //verifica se lista de algum especie ainda não existe
+                        if(especies.get(especie) == null) {
+                            especies.put(especie, new ArrayList<EspecieCapturada>());
                             Log.i("DAO_USER", "Preenchendo captura nova");
                         }else{
                             Log.i("DAO_USER", "Preenchendo captura conhecida");
                         }
 
-                        //adiciona o pokemon na lista da sua categoria
-                        pokemons.get(pokemon).add(pc);
+                        //adiciona o especie na lista da sua categoria
+                        especies.get(especie).add(pc);
                     }
                 }
             }
-            cPkmn.close();
+            cEsp.close();
         }catch (Exception e){
             Log.e("DAO_USER", "ERRO: " + e.getMessage());
         }
@@ -156,7 +156,7 @@ public class Usuario {
     }
 
     // DESACOPLADO (2026-11): doces/evolução não são mais usados; mantido só como referência.
-    public void somarDoces(Pokemon p, int num){
+    public void somarDoces(Especie p, int num){
         // 1. Busca o doce filtrando pelo ID e pelo LOGIN do utilizador
         Cursor cDoce = BancoDadosSingleton.getInstance().buscar("doce",
                 new String[]{"idDoce","nome","quant"},
@@ -185,11 +185,11 @@ public class Usuario {
 
     public boolean capturar(Aparecimento aparecimento){
         try {
-            Log.i("CAPTURA", "Capturando " + aparecimento.getPokemon().getNome());
+            Log.i("CAPTURA", "Capturando " + aparecimento.getEspecie().getNome());
 
-            //TODO: RESOLVIDO - procura na lista de pokemons da controladora o pokemon capturado.
-            //Pokemon pkmnAux = ControladoraFachadaSingleton.getInstance().convertPokemonSerializableToObject(aparecimento.getPokemon());
-            Pokemon pkmnAux = aparecimento.getPokemon();
+            //TODO: RESOLVIDO - procura na lista de especies da controladora o especie capturado.
+            //Especie espAux = ControladoraFachadaSingleton.getInstance().convertEspecieSerializableToObject(aparecimento.getEspecie());
+            Especie espAux = aparecimento.getEspecie();
 
             //Obtem timeStamp da captura
             Map<String, String> ts = TimeUtil.getHoraMinutoSegundoDiaMesAno();
@@ -198,33 +198,33 @@ public class Usuario {
             //Prepara valores para serem persistidos no banco
             ContentValues valores = new ContentValues();
             valores.put("login", this.login);
-            valores.put("idPokemon", pkmnAux.getNumero());
+            valores.put("idEspecie", espAux.getNumero());
             valores.put("dtCaptura", dtCap);
             valores.put("latitude", aparecimento.getLatitude());
             valores.put("longitude", aparecimento.getLongitude());
             valores.put("estaBloqueado",0);
 
             //Persiste captura no banco
-            BancoDadosSingleton.getInstance().inserir("pokemonusuario", valores);
+            BancoDadosSingleton.getInstance().inserir("especieusuario", valores);
 
             //(doces desacoplados em 2026-11: a captura não soma mais doces)
 
-            //cria objeto PokemonCapturado com informações vindas do objeto Aparecimento parâmetro
-            PokemonCapturado pc = new PokemonCapturado();
+            //cria objeto EspecieCapturada com informações vindas do objeto Aparecimento parâmetro
+            EspecieCapturada pc = new EspecieCapturada();
             pc.setLatitude(aparecimento.getLatitude());
             pc.setLongitude(aparecimento.getLongitude());
             pc.setDtCaptura(dtCap);
 
-            //verifica se lista de algum pokemon ainda não existe
-            if(pokemons.get(pkmnAux) == null) {
-                pokemons.put(pkmnAux, new ArrayList<PokemonCapturado>());
-                Log.d("CAPTURA", "Pokemon novo");
+            //verifica se lista de algum especie ainda não existe
+            if(especies.get(espAux) == null) {
+                especies.put(espAux, new ArrayList<EspecieCapturada>());
+                Log.d("CAPTURA", "Especie novo");
             }else{
-                Log.d("CAPTURA", "Pokemon conhecido");
+                Log.d("CAPTURA", "Especie conhecido");
             }
 
-            //adiciona o pokemon na lista da sua especie
-            pokemons.get(pkmnAux).add(pc);
+            //adiciona o especie na lista da sua especie
+            especies.get(espAux).add(pc);
 
             //TODO: subir a captura para o servidor web
 
@@ -236,16 +236,16 @@ public class Usuario {
         }
     }
 
-    public int getQuantidadeCapturas(Pokemon pkmn, boolean pegarTrocados){
+    public int getQuantidadeCapturas(Especie esp, boolean pegarTrocados){
         if(pegarTrocados) {
-            if (pokemons.containsKey(pkmn)) {
-                return pokemons.get(pkmn).size();
+            if (especies.containsKey(esp)) {
+                return especies.get(esp).size();
             }
         } else {
-            if(pkmn == null) return 0;
+            if(esp == null) return 0;
             int ans = 0;
-            if (pokemons.containsKey(pkmn)) {
-                for (PokemonCapturado capt: pokemons.get(pkmn)) {
+            if (especies.containsKey(esp)) {
+                for (EspecieCapturada capt: especies.get(esp)) {
                     if (capt.getEstaBloqueado() == 0)
                         ans++;
                 }
@@ -255,8 +255,8 @@ public class Usuario {
         return 0;
     }
 
-    public int getQuantidadeCapturas(Pokemon pkmn){
-        return getQuantidadeCapturas(pkmn, true);
+    public int getQuantidadeCapturas(Especie esp){
+        return getQuantidadeCapturas(esp, true);
     }
 
 }

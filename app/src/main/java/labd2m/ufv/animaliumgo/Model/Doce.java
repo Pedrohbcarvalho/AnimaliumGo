@@ -11,7 +11,7 @@ import labd2m.ufv.animaliumgo.Util.BancoDadosSingleton;
 // DESACOPLADO (2026-11): doces/evolução não são mais usados; mantido só como referência.
 public class Doce implements Serializable{
     private int idDoce;
-    private String nomePkm;
+    private String nomeEspecie;
     private int quantidade;
 
     public Doce(){
@@ -26,12 +26,12 @@ public class Doce implements Serializable{
         this.idDoce = idDoce;
     }
 
-    public String getNomePkm() {
-        return nomePkm;
+    public String getNomeEspecie() {
+        return nomeEspecie;
     }
 
-    public void setNomePkm(String nomePkm) {
-        this.nomePkm = nomePkm;
+    public void setNomeEspecie(String nomeEspecie) {
+        this.nomeEspecie = nomeEspecie;
     }
 
     public int getQuantidade() {
@@ -42,9 +42,9 @@ public class Doce implements Serializable{
         this.quantidade = quantidade;
     }
 
-    protected Doce(int idDoce, String nomePkm, int quantidade){
+    protected Doce(int idDoce, String nomeEspecie, int quantidade){
         this.idDoce = idDoce;
-        this.nomePkm = nomePkm;
+        this.nomeEspecie = nomeEspecie;
         this.quantidade = quantidade;
     }
 }

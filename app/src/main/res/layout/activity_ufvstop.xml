@@ -74,7 +74,7 @@
         android:layout_width="255dp"
         android:layout_height="255dp"
         app:cardCornerRadius="128dp"
-        app:cardBackgroundColor="@color/pokestopBorder"
+        app:cardBackgroundColor="@color/ufvstopBorder"
         android:layout_centerHorizontal="true"
         android:layout_centerVertical="true"
         android:onClick="PegaOvo">
@@ -86,7 +86,7 @@
             android:layout_gravity="center">
 
             <ImageView
-                android:id="@+id/imgPokestopIcon"
+                android:id="@+id/imgUfvstopIcon"
                 android:layout_width="255dp"
                 android:layout_height="255dp"
                 android:scaleType="centerCrop" />
@@ -96,7 +96,7 @@
     </androidx.cardview.widget.CardView>
 
     <ImageButton
-        android:id="@+id/pokestopReturnButton"
+        android:id="@+id/ufvstopReturnButton"
         android:layout_width="45dp"
         android:layout_height="45dp"
         android:layout_alignParentBottom="true"

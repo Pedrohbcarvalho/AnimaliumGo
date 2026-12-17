@@ -47,13 +47,13 @@ import labd2m.ufv.animaliumgo.Util.TokenManager;
  * Created by Lucas on 08/12/2016.
  */
 public final class ControladoraFachadaSingleton {
-    // Tempo de espera entre duas interações com o mesmo PokéStop (5 minutos)
-    public static final long COOLDOWN_POKESTOP_MS = 5 * 60 * 1000L;
+    // Tempo de espera entre duas interações com a mesma UFVStop (5 minutos)
+    public static final long COOLDOWN_UFVSTOP_MS = 5 * 60 * 1000L;
 
     private Usuario user;
-    private Map<String,List<Pokemon>> pokemons;
+    private Map<String,List<Especie>> especies;
     private Aparecimento[] aparecimentos = new Aparecimento[10];
-    private List<Tipo> tiposPokemon;
+    private List<Tipo> tiposEspecie;
     private static ControladoraFachadaSingleton INSTANCE = new ControladoraFachadaSingleton();
     private boolean sorteouLendario = false;
     // Últimos ovos conhecidos (vindos do servidor). Os ovos vivem no servidor; ver sincronizarOvos.
@@ -86,7 +86,7 @@ public final class ControladoraFachadaSingleton {
 
             Doce d = new Doce();
             d.setIdDoce(c.getInt(idD));
-            d.setNomePkm(c.getString(nome));
+            d.setNomeEspecie(c.getString(nome));
             d.setQuantidade(c.getInt(quant));
 
             this.doces.add(d);
@@ -98,17 +98,17 @@ public final class ControladoraFachadaSingleton {
 
         //IMPRIME DE TESTE
         for (Doce d : doces){
-            Log.d("DOCES",d.getNomePkm() + ": " + d.getQuantidade());
+            Log.d("DOCES",d.getNomeEspecie() + ": " + d.getQuantidade());
         }
     }
 
     private ControladoraFachadaSingleton() {
         daoTipo();
-        daoPokemons(this);
+        daoEspecies(this);
     }
 
     private void daoTipo(){
-        this.tiposPokemon = new ArrayList<>();
+        this.tiposEspecie = new ArrayList<>();
 
         Cursor c = BancoDadosSingleton.getInstance().buscar("tipo",new String[]{"idTipo","nome"},"","");
 
@@ -120,7 +120,7 @@ public final class ControladoraFachadaSingleton {
             t.setIdTipo(c.getInt(idT));
             t.setNome(c.getString(name));
 
-            this.tiposPokemon.add(t);
+            this.tiposEspecie.add(t);
         }
 
         c.close();
@@ -128,33 +128,33 @@ public final class ControladoraFachadaSingleton {
         //TODO: apagar testes de impressão tipo
 
         //IMPRIME DE TESTE
-        for (Tipo tp : tiposPokemon){
+        for (Tipo tp : tiposEspecie){
             Log.d("TIPOS",tp.getNome());
         }
     }
 
-    private void daoPokemons(ControladoraFachadaSingleton controladorGeral){
-        pokemons = new HashMap<String,List<Pokemon>>();
+    private void daoEspecies(ControladoraFachadaSingleton controladorGeral){
+        especies = new HashMap<String,List<Especie>>();
 
-        Cursor c = BancoDadosSingleton.getInstance().buscar("pokemon",new String[]{"idPokemon","nome","categoria","foto","icone","idDoce","idPokemonBase"},"","");
+        Cursor c = BancoDadosSingleton.getInstance().buscar("especie",new String[]{"idEspecie","nome","categoria","foto","icone","idDoce","idEspecieBase"},"","");
 
         while(c.moveToNext()){
-            int idP = c.getColumnIndex("idPokemon");
+            int idP = c.getColumnIndex("idEspecie");
             int name = c.getColumnIndex("nome");
             int cat = c.getColumnIndex("categoria");
             int foto = c.getColumnIndex("foto");
             int icone = c.getColumnIndex("icone");
             int idDoce = c.getColumnIndex("idDoce");
-            int idPokemonBase = c.getColumnIndex("idPokemonBase");
+            int idEspecieBase = c.getColumnIndex("idEspecieBase");
 
-            Pokemon p = new Pokemon(c.getInt(idP),c.getString(name),c.getString(cat),c.getInt(foto),c.getInt(icone),c.getInt(idDoce), c.getInt(idPokemonBase),controladorGeral);
+            Especie p = new Especie(c.getInt(idP),c.getString(name),c.getString(cat),c.getInt(foto),c.getInt(icone),c.getInt(idDoce), c.getInt(idEspecieBase),controladorGeral);
 
             //verifica se lista de alguma categoria ainda não existe
-            if(pokemons.get(p.getCategoria()) == null)
-                pokemons.put(p.getCategoria(),new ArrayList<Pokemon>());
+            if(especies.get(p.getCategoria()) == null)
+                especies.put(p.getCategoria(),new ArrayList<Especie>());
 
-            //adiciona o pokemon na lista da sua categoria
-            pokemons.get(p.getCategoria()).add(p);
+            //adiciona o especie na lista da sua categoria
+            especies.get(p.getCategoria()).add(p);
         }
 
         c.close();
@@ -201,77 +201,77 @@ public final class ControladoraFachadaSingleton {
         this.perfilUsuario = perfilUsuario;
     }
 
-    public InteracaoUfvstop interagePokestop(Ufvstop p, Date acesso){
+    public InteracaoUfvstop interageUfvstop(Ufvstop p, Date acesso){
         ContentValues valores = new ContentValues();
 
         valores.put("ultimoAcesso",acesso.getTime());
 
-        Cursor cPokestop = BancoDadosSingleton.getInstance().buscar("interacaopokestop ip",
-                new String[]{"ip.idPokestop idPokestop"},
-                "ip.idPokestop = ? and ip.loginUsuario = ?",
+        Cursor cUfvstop = BancoDadosSingleton.getInstance().buscar("interacaoufvstop ip",
+                new String[]{"ip.idUfvstop idUfvstop"},
+                "ip.idUfvstop = ? and ip.loginUsuario = ?",
                 new String[]{p.getID(), user.getLogin()}, "");
 
-        if(cPokestop.getCount() > 0){
-            BancoDadosSingleton.getInstance().atualizar("interacaopokestop",
+        if(cUfvstop.getCount() > 0){
+            BancoDadosSingleton.getInstance().atualizar("interacaoufvstop",
                     valores,
-                    "idPokestop = ? and loginUsuario = ?",
+                    "idUfvstop = ? and loginUsuario = ?",
                     new String[]{p.getID(), user.getLogin()});
         }
         else{
-            valores.put("idPokestop",p.getID());
+            valores.put("idUfvstop",p.getID());
             valores.put("loginUsuario",user.getLogin());
-            BancoDadosSingleton.getInstance().inserir("interacaopokestop",valores);
+            BancoDadosSingleton.getInstance().inserir("interacaoufvstop",valores);
         }
 
-        cPokestop.close();
+        cUfvstop.close();
 
-        InteracaoUfvstop interacaoPokestop = new InteracaoUfvstop(p, user, acesso);
+        InteracaoUfvstop interacaoUfvstop = new InteracaoUfvstop(p, user, acesso);
         p.setDisponivel(false);
-        aumentaXp("pokestop");
+        aumentaXp("ufvstop");
         // O ovo é pedido ao servidor pela UfvstopActivity (pegarOvo), que mostra o resultado
-        return interacaoPokestop;
+        return interacaoUfvstop;
     }
 
     public InteracaoUfvstop getUltimaInteracao(Ufvstop p){
-        Cursor cPokestop = BancoDadosSingleton.getInstance().buscar("interacaopokestop",
+        Cursor cUfvstop = BancoDadosSingleton.getInstance().buscar("interacaoufvstop",
                 new String[]{"ultimoAcesso"},
-                "idPokestop = ? and loginUsuario = ?",
+                "idUfvstop = ? and loginUsuario = ?",
                 new String[]{p.getID(), user.getLogin()}, "");
 
         Date access = null;
-        while(cPokestop.getCount() > 0 && cPokestop.moveToNext()){
-            int cAcesso = cPokestop.getColumnIndex("ultimoAcesso");
+        while(cUfvstop.getCount() > 0 && cUfvstop.moveToNext()){
+            int cAcesso = cUfvstop.getColumnIndex("ultimoAcesso");
 
-            access = new Date( cPokestop.getLong(cAcesso)) ;
+            access = new Date( cUfvstop.getLong(cAcesso)) ;
         }
 
-        cPokestop.close();
+        cUfvstop.close();
 
         if(access == null)
             p.setDisponivel(true);
         else{
             Date TempoAtual = Calendar.getInstance().getTime();
             long diffMs = TempoAtual.getTime() - access.getTime();
-            p.setDisponivel(diffMs >= COOLDOWN_POKESTOP_MS);
+            p.setDisponivel(diffMs >= COOLDOWN_UFVSTOP_MS);
         }
 
         InteracaoUfvstop interac = new InteracaoUfvstop(p, user, access);
         return interac;
     }
 
-    public List<Pokemon> getPokemons(){
-        //extrai do MAP todos os valores pokemon e junta em uma lista ordenada para retornar.
-        List<Pokemon> pkmn = new ArrayList<>();
+    public List<Especie> getEspecies(){
+        //extrai do MAP todos os valores especie e junta em uma lista ordenada para retornar.
+        List<Especie> esp = new ArrayList<>();
 
-        for (Map.Entry<String, List<Pokemon>> entry : pokemons.entrySet()){
-            //add listas de pokemon no final da lista a ser retornada
-            pkmn.addAll(entry.getValue());
+        for (Map.Entry<String, List<Especie>> entry : especies.entrySet()){
+            //add listas de especie no final da lista a ser retornada
+            esp.addAll(entry.getValue());
         }
 
-        //ordena a lista a ser retornada baseado no número do pokemon
-        Collections.sort(pkmn, new Comparator<Pokemon>() {
+        //ordena a lista a ser retornada baseado no número do especie
+        Collections.sort(esp, new Comparator<Especie>() {
             @Override
-            public int compare(Pokemon pk2, Pokemon pk1) {
+            public int compare(Especie pk2, Especie pk1) {
                 if(pk1.getNumero() > pk2.getNumero())
                     return -1;
                 else if(pk1.getNumero() < pk2.getNumero())
@@ -280,30 +280,30 @@ public final class ControladoraFachadaSingleton {
             }
         });
 
-        //TODO: apagar testes de impressão lista pokemon
-        for(Pokemon p : pkmn){
-            Log.d("LISTA_PKMN", "Pokemon: " + p.getNome());
+        //TODO: apagar testes de impressão lista especie
+        for(Especie p : esp){
+            Log.d("LISTA_ESPECIES", "Especie: " + p.getNome());
         }
 
-        return pkmn;
+        return esp;
     }
 
     private void verificarFim(AtomicInteger cont, int total, List<Ufvstop> lista, AoCarregarUfvstopsListener listener) {
         if (cont.incrementAndGet() == total) {
-            listener.onPokestopsCarregados(lista);
+            listener.onUfvstopsCarregados(lista);
         }
     }
 
-    public void getPokestops(LatLng localizacaoUsuario, final AoCarregarUfvstopsListener listener) {
+    public void getUfvstops(LatLng localizacaoUsuario, final AoCarregarUfvstopsListener listener) {
         final List<Ufvstop> listaFinal = new ArrayList<>();
 
         // Chama o nearby search para obter os lugares
         NearbySearch.run(localizacaoUsuario).addOnSuccessListener(response -> {
             List<Place> places = response.getPlaces();
-            Log.d("PGO", "Busca de UFVStops: " + places.size() + " lugar(es) num raio de 300 m");
+            Log.d("MAPA", "Busca de UFVStops: " + places.size() + " lugar(es) num raio de 300 m");
 
             if (places.isEmpty()) {
-                listener.onPokestopsCarregados(listaFinal);
+                listener.onUfvstopsCarregados(listaFinal);
                 return;
             }
 
@@ -311,50 +311,50 @@ public final class ControladoraFachadaSingleton {
             final AtomicInteger processados = new AtomicInteger(0);
 
             for (Place place : places) {
-                Ufvstop pokestop = new Ufvstop(place.getId(), place.getName());
+                Ufvstop ufvstop = new Ufvstop(place.getId(), place.getName());
                 if (place.getLatLng() != null) {
-                    pokestop.setlat(place.getLatLng().latitude);
-                    pokestop.setlong(place.getLatLng().longitude);
+                    ufvstop.setlat(place.getLatLng().latitude);
+                    ufvstop.setlong(place.getLatLng().longitude);
                 }
 
                 // Chama a lógica de banco de dados
-                processarBancoDeDados(pokestop);
+                processarBancoDeDados(ufvstop);
 
                 // Busca a imagem dos lugares usando o metodo especifico
-                getPlaceImage(pokestop, place.getPhotoMetadatas(), () -> {
-                    listaFinal.add(pokestop);
+                getPlaceImage(ufvstop, place.getPhotoMetadatas(), () -> {
+                    listaFinal.add(ufvstop);
                     // Quando terminarem (fotos inclusas ou falhas), avisa o listener
                     if (processados.incrementAndGet() == total) {
-                        listener.onPokestopsCarregados(listaFinal);
+                        listener.onUfvstopsCarregados(listaFinal);
                     }
                 });
             }
-        }).addOnFailureListener(e -> Log.e("PGO", "Erro na busca de UFVStops", e));
+        }).addOnFailureListener(e -> Log.e("MAPA", "Erro na busca de UFVStops", e));
     }
 
-    // Metodo auxiliar apenas para limpar o getPokestops
-    private void processarBancoDeDados(Ufvstop pokestop) {
-        Cursor c = BancoDadosSingleton.getInstance().buscar("pokestop",
-                new String[]{"disponivel"}, "idPokestop = ?", new String[]{String.valueOf(pokestop.getID())}, "");
+    // Metodo auxiliar apenas para limpar o getUfvstops
+    private void processarBancoDeDados(Ufvstop ufvstop) {
+        Cursor c = BancoDadosSingleton.getInstance().buscar("ufvstop",
+                new String[]{"disponivel"}, "idUfvstop = ?", new String[]{String.valueOf(ufvstop.getID())}, "");
 
         if (c.getCount() > 0 && c.moveToNext()) {
-            pokestop.setDisponivel(c.getInt(c.getColumnIndex("disponivel")) != 0);
+            ufvstop.setDisponivel(c.getInt(c.getColumnIndex("disponivel")) != 0);
         } else {
             ContentValues v = new ContentValues();
-            v.put("idPokestop", pokestop.getID());
-            v.put("latitude", pokestop.getlat());
-            v.put("longitude", pokestop.getlongi());
+            v.put("idUfvstop", ufvstop.getID());
+            v.put("latitude", ufvstop.getlat());
+            v.put("longitude", ufvstop.getlongi());
             v.put("disponivel", true);
-            BancoDadosSingleton.getInstance().inserir("Pokestop", v);
-            pokestop.setDisponivel(true);
+            BancoDadosSingleton.getInstance().inserir("Ufvstop", v);
+            ufvstop.setDisponivel(true);
         }
         c.close();
     }
 
     // Recuperar imagem do local usando sdk places
-    private void getPlaceImage(Ufvstop pokestop, List<PhotoMetadata> photoMetadatas, Runnable onFinish) {
+    private void getPlaceImage(Ufvstop ufvstop, List<PhotoMetadata> photoMetadatas, Runnable onFinish) {
         if (photoMetadatas == null || photoMetadatas.isEmpty()) {
-            Log.d("FOTO", "Sem foto para: " + pokestop.getNome());
+            Log.d("FOTO", "Sem foto para: " + ufvstop.getNome());
             onFinish.run();
             return;
         }
@@ -367,7 +367,7 @@ public final class ControladoraFachadaSingleton {
 
         placesClient.fetchPhoto(photoRequest)
                 .addOnSuccessListener(response -> {
-                    pokestop.setFoto(response.getBitmap());
+                    ufvstop.setFoto(response.getBitmap());
                     onFinish.run();
                 })
                 .addOnFailureListener(e -> {
@@ -381,7 +381,7 @@ public final class ControladoraFachadaSingleton {
     }
 
     protected List<Tipo> getTipos(){
-        return tiposPokemon;
+        return tiposEspecie;
     }
 
     public List<Doce> getDoces() {
@@ -816,8 +816,8 @@ public final class ControladoraFachadaSingleton {
             banco.deletar("relato_pendente", "loginUsuario = ?", args);
             banco.deletar("doce", "loginUsuario = ?", args);
             banco.deletar("ovo", "loginUsuario = ?", args);
-            banco.deletar("interacaopokestop", "loginUsuario = ?", args);
-            banco.deletar("pokemonusuario", "login = ?", args);
+            banco.deletar("interacaoufvstop", "loginUsuario = ?", args);
+            banco.deletar("especieusuario", "login = ?", args);
         }
 
         logoutUser();
@@ -835,20 +835,20 @@ public final class ControladoraFachadaSingleton {
         return daoUsuario(TokenManager.getLogin(MyApp.getAppContext()));
     }
 
-    public Pokemon convertPokemonSerializableToObject(Pokemon pkmn) {
-        //obtem lista de pokemons da controladora geral
-        List<Pokemon> listPkmn = this.getPokemons();
-        Pokemon pkmnAux = null;
+    public Especie convertEspecieSerializableToObject(Especie esp) {
+        //obtem lista de especies da controladora geral
+        List<Especie> listaEsp = this.getEspecies();
+        Especie espAux = null;
 
-        //procura na lista de pokemons da controladora o pokemon parâmetro.
-        for (Pokemon pokemon : listPkmn) {
-            if (pokemon.getNumero() == pkmn.getNumero()) {
-                pkmnAux = pokemon;
+        //procura na lista de especies da controladora o especie parâmetro.
+        for (Especie especie : listaEsp) {
+            if (especie.getNumero() == esp.getNumero()) {
+                espAux = especie;
                 break;
             }
         }
 
-        return pkmnAux;
+        return espAux;
     }
 
     public boolean aumentaXp(String evento) {
@@ -889,7 +889,7 @@ public final class ControladoraFachadaSingleton {
         }
 
         // Só informa a ação; o backend decide o XP. A captura é contabilizada pelo POST /api/capturas.
-        if (evento.equals("pokestop") || evento.equals("choca")) {
+        if (evento.equals("ufvstop") || evento.equals("choca")) {
             enviarAcaoXp(evento);
         }
 
@@ -968,7 +968,7 @@ public final class ControladoraFachadaSingleton {
                 return 20;
             case "evolui":
                 return 200;
-            case "pokestop":
+            case "ufvstop":
                 return 50;
             case "choca":
                 return 100;

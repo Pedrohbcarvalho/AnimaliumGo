@@ -37,7 +37,7 @@ import labd2m.ufv.animaliumgo.Util.ViewUnitsUtil;
 // Os registros vêm do servidor (GET /api/capturas/me/registros), com o ponto, a data e a
 // origem (catalogação, ovo ou troca). Cada registro vira um marcador com a foto da espécie,
 // o mesmo pin do mapa principal. Logs: tag MAPA_DIARIO.
-// (Antes lia a tabela antiga de Pokémon, que nada mais preenche.)
+// (Antes lia uma tabela antiga, que nada mais preenche.)
 public class MapCapturasActivity extends FragmentActivity implements OnMapReadyCallback {
 
     private static final String TAG = "MAPA_DIARIO";

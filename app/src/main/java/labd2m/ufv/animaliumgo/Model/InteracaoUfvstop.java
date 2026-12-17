@@ -14,11 +14,11 @@ public class InteracaoUfvstop implements Serializable {
         this.ultimoAcesso = ultimoAcesso;
     }
 
-    public Ufvstop getPokestop() {
+    public Ufvstop getUfvstop() {
         return p;
     }
 
-    public void setPokestop(Ufvstop p) {
+    public void setUfvstop(Ufvstop p) {
         this.p = p;
     }
 

@@ -17,7 +17,7 @@ import labd2m.ufv.animaliumgo.Util.BancoDadosSingleton;
 /**
  * Created by Lucas on 02/12/2016.
  */
-public class Pokemon implements Serializable{
+public class Especie implements Serializable{
     private int numero;
     private String nome;
     private String categoria;
@@ -25,14 +25,14 @@ public class Pokemon implements Serializable{
     private int icone;
     private List<Tipo> tipos;
     private int idDoce;
-    private int idPokemonBase;
-    Pokemon evolucao;
+    private int idEspecieBase;
+    Especie evolucao;
 
-    public Pokemon(){
+    public Especie(){
 
     }
 
-    protected Pokemon(int numero, String nome, String categoria, int foto, int icone, int idDoce, int idPokemonBase, ControladoraFachadaSingleton cg){
+    protected Especie(int numero, String nome, String categoria, int foto, int icone, int idDoce, int idEspecieBase, ControladoraFachadaSingleton cg){
         this.numero = numero;
         this.nome = nome;
         this.categoria = categoria;
@@ -40,16 +40,16 @@ public class Pokemon implements Serializable{
         this.icone = icone;
         this.tipos = new ArrayList<Tipo>();
         this.idDoce = idDoce;
-        this.idPokemonBase = idPokemonBase;
+        this.idEspecieBase = idEspecieBase;
 
         preencherTipos(cg);
     }
 
     private void preencherTipos(ControladoraFachadaSingleton cg){
-        //Select t.idTipo idTipo from pokemon p, tipo t, pokemontipo pt where p.idPokemon = pt.idPokemon and t.idTipo = pt.idTipo and p.idPokemon = numero
-        Cursor cTipo = BancoDadosSingleton.getInstance().buscar("pokemon p, tipo t, pokemontipo pt",
+        //Select t.idTipo idTipo from especie p, tipo t, especietipo pt where p.idEspecie = pt.idEspecie and t.idTipo = pt.idTipo and p.idEspecie = numero
+        Cursor cTipo = BancoDadosSingleton.getInstance().buscar("especie p, tipo t, especietipo pt",
                 new String[]{"t.idTipo idTipo"},
-                "p.idPokemon = pt.idPokemon AND t.idTipo = pt.idTipo AND p.idPokemon = " + this.numero,
+                "p.idEspecie = pt.idEspecie AND t.idTipo = pt.idTipo AND p.idEspecie = " + this.numero,
                 "");
 
         while (cTipo.moveToNext()){
@@ -111,18 +111,18 @@ public class Pokemon implements Serializable{
 
     public int getIdDoce(){return idDoce;}
 
-    public int getIdPokemonBase(){return idPokemonBase;}
+    public int getIdEspecieBase(){return idEspecieBase;}
 
     // DESACOPLADO (2026-11): doces/evolução não são mais usados; mantido só como referência.
-    public Pokemon getEvolucao() {
-        Cursor cPkmn = BancoDadosSingleton.getInstance().buscar("pokemon p, pokemon pe",
-                new String[]{"pe.idPokemon idPokemon", "pe.nome nome", "pe.categoria categoria", "pe.foto foto", "pe.icone icone",
-                        "pe.idDoce idDoce", "pe.idPokemonBase idPokemonBase"},
-                "pe.idPokemonBase = p.idPokemon AND pe.idPokemonBase = " + this.numero, "");
+    public Especie getEvolucao() {
+        Cursor cEsp = BancoDadosSingleton.getInstance().buscar("especie p, especie pe",
+                new String[]{"pe.idEspecie idEspecie", "pe.nome nome", "pe.categoria categoria", "pe.foto foto", "pe.icone icone",
+                        "pe.idDoce idDoce", "pe.idEspecieBase idEspecieBase"},
+                "pe.idEspecieBase = p.idEspecie AND pe.idEspecieBase = " + this.numero, "");
 
         //Se a busca não encontrar nada, já retorna null
-        if(!cPkmn.moveToNext()) {
-            cPkmn.close();
+        if(!cEsp.moveToNext()) {
+            cEsp.close();
             return null;
         }
 
@@ -132,37 +132,37 @@ public class Pokemon implements Serializable{
             int n = evolEeve.nextInt(3);
             Log.i("EVOLUCAO EEVVEE", "n = " + n);
             while (n>0){
-                cPkmn.moveToNext();
+                cEsp.moveToNext();
                 n--;
             }
         }
 
-        int numero = cPkmn.getColumnIndex("idPokemon");
-        int nome = cPkmn.getColumnIndex("nome");
-        int categoria = cPkmn.getColumnIndex("categoria");
-        int foto = cPkmn.getColumnIndex("foto");
-        int icone = cPkmn.getColumnIndex("icone");
-        int idDoce = cPkmn.getColumnIndex("idDoce");
-        int idPokemonBase = cPkmn.getColumnIndex("idPokemonBase");
+        int numero = cEsp.getColumnIndex("idEspecie");
+        int nome = cEsp.getColumnIndex("nome");
+        int categoria = cEsp.getColumnIndex("categoria");
+        int foto = cEsp.getColumnIndex("foto");
+        int icone = cEsp.getColumnIndex("icone");
+        int idDoce = cEsp.getColumnIndex("idDoce");
+        int idEspecieBase = cEsp.getColumnIndex("idEspecieBase");
 
-        evolucao = new Pokemon(cPkmn.getInt(numero),cPkmn.getString(nome),cPkmn.getString(categoria),
-                cPkmn.getInt(foto),cPkmn.getInt(icone),cPkmn.getInt(idDoce), cPkmn.getInt(idPokemonBase),
+        evolucao = new Especie(cEsp.getInt(numero),cEsp.getString(nome),cEsp.getString(categoria),
+                cEsp.getInt(foto),cEsp.getInt(icone),cEsp.getInt(idDoce), cEsp.getInt(idEspecieBase),
                 ControladoraFachadaSingleton.getInstance());
 
-        cPkmn.close();
+        cEsp.close();
 
         return evolucao;
     }
 
     // DESACOPLADO (2026-11): usado só pela evolução, que não é mais usada.
     public boolean estaDisponivel(boolean atualizarFlagBloqueado){
-        // SELECT pu.login login, pu.idPokemon idPokemon, pu.latitude latitude,pu.longitude longitude,pu.dtCaptura dtCaptura
-        // FROM pokemon p, pokemonusuario pu
-        // WHERE pu.estaBloqueado = 0 AND p.idPokemon = pu.idPokemon AND pu.idPokemon = this.numero
-        Cursor c = BancoDadosSingleton.getInstance().buscar("pokemon p, pokemonusuario pu",
-                new String[]{"pu.login login", "pu.idPokemon idPokemon", "pu.latitude latitude",
+        // SELECT pu.login login, pu.idEspecie idEspecie, pu.latitude latitude,pu.longitude longitude,pu.dtCaptura dtCaptura
+        // FROM especie p, especieusuario pu
+        // WHERE pu.estaBloqueado = 0 AND p.idEspecie = pu.idEspecie AND pu.idEspecie = this.numero
+        Cursor c = BancoDadosSingleton.getInstance().buscar("especie p, especieusuario pu",
+                new String[]{"pu.login login", "pu.idEspecie idEspecie", "pu.latitude latitude",
                         "pu.longitude longitude","pu.dtCaptura dtCaptura" },
-                "pu.estaBloqueado = 0 AND p.idPokemon = pu.idPokemon AND pu.idPokemon = " + this.numero, "");
+                "pu.estaBloqueado = 0 AND p.idEspecie = pu.idEspecie AND pu.idEspecie = " + this.numero, "");
 
         //Se a busca não encontrar nada, retorna false
         if(!c.moveToNext()){
@@ -173,7 +173,7 @@ public class Pokemon implements Serializable{
         // Atualizando a flag estaBloqueado para true
         if(atualizarFlagBloqueado) {
             int login = c.getColumnIndex("login");
-            int idPokemon = c.getColumnIndex("idPokemon");
+            int idEspecie = c.getColumnIndex("idEspecie");
             int latitude = c.getColumnIndex("latitude");
             int longitude = c.getColumnIndex("longitude");
             int dtCaptura = c.getColumnIndex("dtCaptura");
@@ -181,15 +181,15 @@ public class Pokemon implements Serializable{
             //Prepara valores para serem persistidos no banco
             ContentValues valores = new ContentValues();
             valores.put("login", c.getString(login));
-            valores.put("idPokemon", c.getInt(idPokemon));
+            valores.put("idEspecie", c.getInt(idEspecie));
             valores.put("latitude", c.getDouble(latitude));
             valores.put("longitude", c.getDouble(longitude));
             valores.put("dtCaptura", c.getString(dtCaptura));
             valores.put("estaBloqueado", 1);
 
             //Atualiza o banco
-            BancoDadosSingleton.getInstance().atualizar("pokemonusuario",valores,"login = '" + c.getString(login) +
-                    "' AND idPokemon = '" + c.getInt(idPokemon) + "' AND dtCaptura = '" + c.getString(dtCaptura) + "'");
+            BancoDadosSingleton.getInstance().atualizar("especieusuario",valores,"login = '" + c.getString(login) +
+                    "' AND idEspecie = '" + c.getInt(idEspecie) + "' AND dtCaptura = '" + c.getString(dtCaptura) + "'");
         }
 
         c.close();
@@ -210,7 +210,7 @@ public class Pokemon implements Serializable{
     }
 
     public int getQuantDocesObtidos(){
-        Cursor cDoce = BancoDadosSingleton.getInstance().buscar("pokemon p, doce d",
+        Cursor cDoce = BancoDadosSingleton.getInstance().buscar("especie p, doce d",
                 new String[]{"d.quant quant"},
                 "p.idDoce = d.idDoce and d.idDoce = '" + this.getIdDoce() + "'",null);
 
@@ -224,7 +224,7 @@ public class Pokemon implements Serializable{
         return quant;
 
         /*
-        Cursor cDoce = BancoDadosSingleton.getInstance().buscar("pokemon p, doce d",
+        Cursor cDoce = BancoDadosSingleton.getInstance().buscar("especie p, doce d",
                 new String[]{"d.quant quant"},
                 "p.idDoce = d.idDoce and d.idDoce = '" + this.getIdDoce() + "'",null);
         cDoce.moveToNext(); //obs: fora do while pois deve haver apenas uma linha de resposta
@@ -247,10 +247,10 @@ public class Pokemon implements Serializable{
             if (super.equals(obj))
                 return true;
 
-            Pokemon pkmn = (Pokemon) obj;
+            Especie esp = (Especie) obj;
 
             //Compara os dois objetos pelo estado interno
-            if(this.getNumero() == pkmn.getNumero())
+            if(this.getNumero() == esp.getNumero())
                 return true;
             else
                 return false;

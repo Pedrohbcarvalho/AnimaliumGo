@@ -17,7 +17,7 @@ import labd2m.ufv.animaliumgo.R;
 public final class BancoDadosSingleton {
 
     protected SQLiteDatabase db;
-    private final String NOME_BANCO = "pokemon_go_bd";
+    private final String NOME_BANCO = "animalium_go_bd";
     private static BancoDadosSingleton INSTANCE = new BancoDadosSingleton();
 
     // Tabela de usuários SEM senha: a sessão é mantida pelos tokens (TokenManager).
@@ -58,16 +58,16 @@ public final class BancoDadosSingleton {
                     ");";
 
     private final String[] SCRIPT_DATABASE_CREATE = new String[] {
-            "CREATE TABLE pokemon (" +
-                    "  idPokemon INTEGER PRIMARY KEY," +
+            "CREATE TABLE especie (" +
+                    "  idEspecie INTEGER PRIMARY KEY," +
                     "  nome TEXT NOT NULL," +
                     "  categoria TEXT NOT NULL," +
                     "  foto INTEGER NOT NULL," +
                     "  icone INTEGER NOT NULL," +
                     "  idDoce INTEGER NOT NULL," +
-                    "  idPokemonBase INTEGER ," +
-                    " CONSTRAINT fk_pokemon_doce FOREIGN KEY (idDoce) REFERENCES doce (idDoce)," +    // relacionamento com Doce
-                    " CONSTRAINT fk_pokemon_pokemon FOREIGN KEY (idPokemonBase) REFERENCES pokemon (idPokemon)" + //rel. evolução
+                    "  idEspecieBase INTEGER ," +
+                    " CONSTRAINT fk_especie_doce FOREIGN KEY (idDoce) REFERENCES doce (idDoce)," +    // relacionamento com Doce
+                    " CONSTRAINT fk_especie_especie FOREIGN KEY (idEspecieBase) REFERENCES especie (idEspecie)" + //rel. evolução
                     ");",
 
             "CREATE TABLE doce (" +
@@ -102,24 +102,24 @@ public final class BancoDadosSingleton {
                     "(16, 'Dark')," +
                     "(17, 'Steel')," +
                     "(18, 'Fairy');",
-            "CREATE TABLE pokemontipo (" +
-                    "  idPokemon INTEGER NOT NULL," +
+            "CREATE TABLE especietipo (" +
+                    "  idEspecie INTEGER NOT NULL," +
                     "  idTipo INTEGER NOT NULL," +
-                    "  PRIMARY KEY  (idPokemon,idTipo)," +
-                    "  CONSTRAINT fk_pokemontipo_pokemon FOREIGN KEY (idPokemon) REFERENCES pokemon (idPokemon)," +
-                    "  CONSTRAINT fk_pokemontipo_tipo FOREIGN KEY (idTipo) REFERENCES tipo (idTipo)" +
+                    "  PRIMARY KEY  (idEspecie,idTipo)," +
+                    "  CONSTRAINT fk_especietipo_especie FOREIGN KEY (idEspecie) REFERENCES especie (idEspecie)," +
+                    "  CONSTRAINT fk_especietipo_tipo FOREIGN KEY (idTipo) REFERENCES tipo (idTipo)" +
                     ");",
             criarTabelaUsuario("usuario"),
-            "CREATE TABLE pokemonusuario (" +
+            "CREATE TABLE especieusuario (" +
                     "  login TEXT NOT NULL," +
-                    "  idPokemon INTEGER NOT NULL," +
+                    "  idEspecie INTEGER NOT NULL," +
                     "  latitude REAL NOT NULL," +
                     "  longitude REAL NOT NULL," +
                     "  dtCaptura TEXT NOT NULL," +
                     "  estaBloqueado INTEGER NOT NULL DEFAULT 0," +
-                    "  PRIMARY KEY  (login,idPokemon,dtCaptura)," +
-                    "  CONSTRAINT fk_usuariopokemon_login FOREIGN KEY (login) REFERENCES usuario (login)," +
-                    "  CONSTRAINT fk_usuariopokemon_pokemon FOREIGN KEY (idPokemon) REFERENCES pokemon (idPokemon)" +
+                    "  PRIMARY KEY  (login,idEspecie,dtCaptura)," +
+                    "  CONSTRAINT fk_usuarioespecie_login FOREIGN KEY (login) REFERENCES usuario (login)," +
+                    "  CONSTRAINT fk_usuarioespecie_especie FOREIGN KEY (idEspecie) REFERENCES especie (idEspecie)" +
                     ");",
             "CREATE TABLE tipoovo (" +
                     "  idTipoOvo TEXT PRIMARY KEY," +
@@ -129,37 +129,37 @@ public final class BancoDadosSingleton {
                     "  cor TEXT NOT NULL" +
                     ");",
             "INSERT INTO tipoovo (idTipoOvo, foto, fotoIncubadora,quilometragem,cor) VALUES" +
-                    "('C', "+R.drawable.ovo_verde+", "+R.drawable.incubadora_verde+",2,'Verde')," +
-                    "('I', "+R.drawable.ovo_laranja+", "+R.drawable.incubadora_laranja+",5,'Laranja')," +
-                    "('R', "+R.drawable.ovo_azul+", "+R.drawable.incubadora_azul+",7,'Azul')," +
-                    "('L', "+R.drawable.ovo_vermelho+", "+R.drawable.incubadora_vermelha+",10,'Vermelho');",
+                    "('C', "+R.drawable.ovo_verde+", "+R.drawable.ninho_ovo_verde+",2,'Verde')," +
+                    "('I', "+R.drawable.ovo_laranja+", "+R.drawable.ninho_ovo_laranja+",5,'Laranja')," +
+                    "('R', "+R.drawable.ovo_azul+", "+R.drawable.ninho_ovo_azul+",7,'Azul')," +
+                    "('L', "+R.drawable.ovo_vermelho+", "+R.drawable.ninho_ovo_vermelho+",10,'Vermelho');",
             "CREATE TABLE ovo (" +
                     "  idOvo INTEGER PRIMARY KEY AUTOINCREMENT," +
-                    "  idPokemon INTEGER NOT NULL," +
+                    "  idEspecie INTEGER NOT NULL," +
                     "  idTipoOvo TEXT NOT NULL," +
                     "  loginUsuario TEXT NOT NULL," +
                     "  incubado INTEGER NOT NULL," +
                     "  chocado INTEGER NOT NULL," +
                     "  exibido INTEGER NOT NULL," +
                     "  KmAndado DOUBLE NOT NULL," +
-                    "  CONSTRAINT fk_ovo_pokemon FOREIGN KEY (idPokemon) REFERENCES pokemon (idPokemon)," +
+                    "  CONSTRAINT fk_ovo_especie FOREIGN KEY (idEspecie) REFERENCES especie (idEspecie)," +
                     "  CONSTRAINT fk_ovo_tipoovo FOREIGN KEY (idTipoOvo) REFERENCES tipoovo (idTipoOvo)," +
                     "  CONSTRAINT fk_ovo_usuario FOREIGN KEY (loginUsuario) REFERENCES usuario (login)" +
                     ");",
-            "CREATE TABLE pokestop (" +
-                    "  idPokestop TEXT NOT NULL," +
+            "CREATE TABLE ufvstop (" +
+                    "  idUfvstop TEXT NOT NULL," +
                     "  latitude REAL NOT NULL," +
                     "  longitude REAL NOT NULL," +
                     "  disponivel BOOLEAN NOT NULL," +
-                    "  PRIMARY KEY  (idPokestop)" +
+                    "  PRIMARY KEY  (idUfvstop)" +
                     ");",
-            "CREATE TABLE interacaopokestop ("+
-                    " idPokestop TEXT NOT NULL,"+
+            "CREATE TABLE interacaoufvstop ("+
+                    " idUfvstop TEXT NOT NULL,"+
                     " loginUsuario TEXT NOT NULL,"+
                     " ultimoAcesso TEXT NOT NULL,"+
-                    " PRIMARY KEY(idPokestop, loginUsuario),"+
-                    " CONSTRAINT fk_interacaopokestop_pokestop FOREIGN KEY (idPokestop) REFERENCES pokestop (idPokestop),"+
-                    " CONSTRAINT fk_interacaopokestop_usuario FOREIGN KEY (loginUsuario) REFERENCES usuario (login)"+
+                    " PRIMARY KEY(idUfvstop, loginUsuario),"+
+                    " CONSTRAINT fk_interacaoufvstop_ufvstop FOREIGN KEY (idUfvstop) REFERENCES ufvstop (idUfvstop),"+
+                    " CONSTRAINT fk_interacaoufvstop_usuario FOREIGN KEY (loginUsuario) REFERENCES usuario (login)"+
                     ");",
             "CREATE TABLE traducao (" +
                     "  ingles TEXT NOT NULL," +
@@ -299,10 +299,10 @@ public final class BancoDadosSingleton {
 
                     // Mapeia o ID do tipo para o nome do arquivo drawable
                     switch (idTipo) {
-                        case "C": nomeFoto = "ovo_verde"; nomeInc = "incubadora_verde"; break;
-                        case "I": nomeFoto = "ovo_laranja"; nomeInc = "incubadora_laranja"; break;
-                        case "R": nomeFoto = "ovo_azul"; nomeInc = "incubadora_azul"; break;
-                        case "L": nomeFoto = "ovo_vermelho"; nomeInc = "incubadora_vermelha"; break;
+                        case "C": nomeFoto = "ovo_verde"; nomeInc = "ninho_ovo_verde"; break;
+                        case "I": nomeFoto = "ovo_laranja"; nomeInc = "ninho_ovo_laranja"; break;
+                        case "R": nomeFoto = "ovo_azul"; nomeInc = "ninho_ovo_azul"; break;
+                        case "L": nomeFoto = "ovo_vermelho"; nomeInc = "ninho_ovo_vermelho"; break;
                     }
 
                     Field fFoto = res.getDeclaredField(nomeFoto);

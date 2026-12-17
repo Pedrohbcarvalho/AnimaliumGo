@@ -48,7 +48,7 @@ public interface BackendApi {
     Call<PerfilUsuario> getMeuPerfil();
 
     // Informa uma ação que gera XP; o backend decide o valor e recalcula o nível.
-    // Body: {"acao": "pokestop" | "choca"}. Resposta: usuário atualizado (com xp e nivel).
+    // Body: {"acao": "ufvstop" | "choca"}. Resposta: usuário atualizado (com xp e nivel).
     // Exclui a conta do jogador logado (Auth + capturas, relatos VGI, ovos e fotos). Responde 204.
     @DELETE("api/usuarios/me")
     Call<Void> excluirMinhaConta();

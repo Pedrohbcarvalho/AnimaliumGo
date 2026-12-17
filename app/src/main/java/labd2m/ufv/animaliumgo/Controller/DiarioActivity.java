@@ -24,7 +24,7 @@ import labd2m.ufv.animaliumgo.Model.Usuario;
 import labd2m.ufv.animaliumgo.R;
 import labd2m.ufv.animaliumgo.View.AdapterDiario;
 
-// Diário do jogador (antiga Pokédex): lista os animais que ele já obteve, vindos do servidor.
+// Diário do jogador: lista os animais que ele já obteve, vindos do servidor.
 // Cada carregamento guarda uma cópia no aparelho (DadosDoJogo); sem conexão, a cópia é exibida.
 // Toque simples em um item abre a ficha do animal (DetalhesAnimalActivity).
 public class DiarioActivity extends Activity implements AdapterView.OnItemClickListener{
@@ -37,8 +37,8 @@ public class DiarioActivity extends Activity implements AdapterView.OnItemClickL
         setContentView(R.layout.activity_diario);
 
         try {
-            final TextView txtTotal = (TextView) findViewById(R.id.txtPokedexTotal);
-            final ListView listView = (ListView) findViewById(R.id.listaPokedex);
+            final TextView txtTotal = (TextView) findViewById(R.id.txtDiarioTotal);
+            final ListView listView = (ListView) findViewById(R.id.listaDiario);
             listView.setOnItemClickListener(this);
             txtTotal.setText("Carregando...");
 

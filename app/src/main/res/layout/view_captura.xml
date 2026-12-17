@@ -7,7 +7,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:id="@+id/labelPkmnNovo"
+        android:id="@+id/labelAnimalNovo"
         android:text="novo"
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:textColor="#FFFFFF"
@@ -25,7 +25,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:id="@+id/txtNomePkmnCaptura"
+        android:id="@+id/txtNomeAnimalCaptura"
         android:text=""
         android:textAppearance="?android:attr/textAppearanceSmall"
         android:textColor="#000000"
@@ -48,7 +48,7 @@
         android:resizeClip="true"
         android:layout_x="0px"
         android:layout_y="0px"
-        android:id="@+id/pokemon"
+        android:id="@+id/especie"
         android:background="@android:color/transparent"/>
 
 </AbsoluteLayout>

@@ -8,7 +8,7 @@
     android:paddingRight="10dp">
 
     <ImageView
-        android:id="@+id/imgPokemon"
+        android:id="@+id/imgEspecie"
         android:layout_width="100dp"
         android:layout_height="100dp"
         android:layout_centerHorizontal="true"
@@ -16,13 +16,13 @@
         android:src="@drawable/place_image_holder" />
 
     <TextView
-        android:id="@+id/txtPokemon"
+        android:id="@+id/txtEspecie"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/imgPokemon"
+        android:layout_below="@+id/imgEspecie"
         android:layout_centerHorizontal="true"
         android:layout_marginTop="10dp"
-        android:layout_toEndOf="@+id/imgPokemon"
+        android:layout_toEndOf="@+id/imgEspecie"
         android:textColor="#FFF"
         android:textSize="15dp"
         android:textStyle="bold" />

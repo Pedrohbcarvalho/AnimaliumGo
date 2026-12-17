@@ -21,8 +21,8 @@ import java.util.List;
 import java.util.Map;
 
 import labd2m.ufv.animaliumgo.Model.ControladoraFachadaSingleton;
-import labd2m.ufv.animaliumgo.Model.Pokemon;
-import labd2m.ufv.animaliumgo.Model.PokemonCapturado;
+import labd2m.ufv.animaliumgo.Model.Especie;
+import labd2m.ufv.animaliumgo.Model.EspecieCapturada;
 import labd2m.ufv.animaliumgo.Model.SincronizadorVgi;
 import labd2m.ufv.animaliumgo.Model.RetrofitClient;
 import labd2m.ufv.animaliumgo.Model.Usuario;
@@ -92,15 +92,15 @@ public class PerfilActivity extends Activity {
         });
 
         // Obtem referências das views
-        ImageView imageView = (ImageView) findViewById(R.id.imgTreinadorPerfil);
+        ImageView imageView = (ImageView) findViewById(R.id.imgJogadorPerfil);
         TextView txtInicioAventura = (TextView) findViewById(R.id.txtInicioAventuraPerfil);
         TextView txtNumCapturas = (TextView) findViewById(R.id.txtNumCapturasPerfil);
-        TextView txtNomeTreinador = (TextView) findViewById(R.id.txtNomeTreinadorPerfil);
+        TextView txtNomeJogador = (TextView) findViewById(R.id.txtNomeJogadorPerfil);
         troca = (Button) findViewById(R.id.buttonTroca);
 
         try {
-            //Define o nome do treinador
-            txtNomeTreinador.setText(ControladoraFachadaSingleton.getInstance().getUsuario().getLogin());
+            //Define o nome do jogador
+            txtNomeJogador.setText(ControladoraFachadaSingleton.getInstance().getUsuario().getLogin());
 
             //Define a imagem do perfil baseando-se no sexo do usuário
             if(ControladoraFachadaSingleton.getInstance().getUsuario().getSexo().equals("M"))

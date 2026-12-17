@@ -88,8 +88,8 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
     public int DISTANCIA_MIN_METROS = 0;
     // Altura reservada no rodapé do mapa para o menu flutuante (cartão + margem)
     private static final int ALTURA_MENU_DP = 96;
-    public int intervaloEntreSorteiosEmMinutos = 1;     //USADO PARA DETERMINAR INTERVALO DE TEMPO ENTRE SORTEIOS DE POKEMON
-    public double distanciaMinimaParaBatalhar = 150.0;  //USADO PARA DETERMINAR A DISTÂNCIA MINIMA NECESSÁRIA PARA BATALHAR COM UM POKEMON
+    public int intervaloEntreSorteiosEmMinutos = 1;     //USADO PARA DETERMINAR INTERVALO DE TEMPO ENTRE SORTEIOS DE ESPECIES
+    public double distanciaMinimaParaBatalhar = 150.0;  //USADO PARA DETERMINAR A DISTÂNCIA MINIMA NECESSÁRIA PARA BATALHAR COM UM ESPECIES
 
     public Marker eu;
     public WebView webViewLoader;
@@ -99,14 +99,14 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
     //usado no onActivityResult
     public final static int MENU_PERFIL = 1;
     public final static int MENU_MAPA = 2;
-    public final static int MENU_POKEDEX = 3;
+    public final static int MENU_DIARIO = 3;
     public final static int MENU_OVOS = 4;
     public final static int MENU_VGI_CAMERA = 5;
 
     public List<Aparecimento> aparecimentos;
     public Map<Marker,Aparecimento> aparecimentoMap; //dicionário para ajudar no momento de clicar em pontos
-    public Map<Marker,Ufvstop> pokestopMap; //dicionário para ajudar no momento de clicar em pontos
-    public Marker LastPkstopMarker = null;
+    public Map<Marker,Ufvstop> ufvstopMap; //dicionário para ajudar no momento de clicar em pontos
+    public Marker LastUfvstopMarker = null;
 
     public Marker LatMin;
     public Marker LatMax;
@@ -190,12 +190,12 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         aparecimentos = new ArrayList<Aparecimento>();
         aparecimentoMap = new HashMap<Marker, Aparecimento>();
 
-        //aloca map de pokestops
-        pokestopMap = new HashMap<Marker, Ufvstop>();
+        //aloca map de ufvstops
+        ufvstopMap = new HashMap<Marker, Ufvstop>();
 
         alvoDaRota = null;
 
-        //Configura web view loader sorteio de pokemon
+        //Configura web view loader sorteio de especie
         webViewLoader = (WebView) findViewById(R.id.imgLoader);
         labd2m.ufv.animaliumgo.Util.LoaderGif.mostrar(webViewLoader);
         webViewLoader.setVisibility(View.GONE);
@@ -285,11 +285,11 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
     protected void onResume() {
         super.onResume();
         try {
-            if (LastPkstopMarker != null && posicaoAtual != null) {
-                Ufvstop p = pokestopMap.get(LastPkstopMarker);
+            if (LastUfvstopMarker != null && posicaoAtual != null) {
+                Ufvstop p = ufvstopMap.get(LastUfvstopMarker);
                 if (p != null) {
                     // Atualiza o marcador com o estado atualizado do banco
-                    LastPkstopMarker.setIcon(getIconeParaUfvstop(p, posicaoAtual));
+                    LastUfvstopMarker.setIcon(getIconeParaUfvstop(p, posicaoAtual));
                 }
             }
             if(mp != null && !mp.isPlaying()) mp.start();
@@ -337,7 +337,7 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         }
 
         if(alvoDaRota != null){
-            double distanciaAlvo = getDistanciaPkmn(eu, alvoDaRota);
+            double distanciaAlvo = getDistanciaAnimal(eu, alvoDaRota);
             if(distanciaAlvo <= distanciaMinimaParaBatalhar){
                 Toast.makeText(this,"Você já está perto de " + alvoDaRota.getTitle() + "!\n" +
                         "Toque no marcador para interagir.", Toast.LENGTH_LONG).show();
@@ -375,26 +375,26 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
             map.animateCamera(c);
             primeiraPosicao = false;
             posicaoInit = location;
-            //inicia a thread de sorteio de pokemon
+            //inicia a thread de sorteio de especie
             new Thread(this).start();
 
             //inicia a música do mapa - rota 1 quando obtem localização do usuário
             mp.setLooping(true);
             mp.start();
 
-            plotarPokestops();
+            plotarUfvstops();
         }
 
-        //se o treinador se afasta 200m do ultimo ponto onde atualizamos as pokestops
-        //atualizamos as pokestops novamente e plotamos os pokemons
+        //se o jogador se afasta 200m do ultimo ponto onde atualizamos as ufvstops
+        //atualizamos as ufvstops novamente e plotamos os especies
         double deltaDistancia = posicaoAtual.distanceTo(posicaoInit);
         if (deltaDistancia > 200.00) {
             posicaoInit = posicaoAtual;
-            limparPokestops();
-            plotarPokestops();
+            limparUfvstops();
+            plotarUfvstops();
         }
         else
-            atualizaPokestops();
+            atualizaUfvstops();
         Log.i("GPS", "NOVA LOCALIZAÇÂO");
     }
 
@@ -451,11 +451,11 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
 
         if ("animal".equals(tag)) {
             if (!marker.equals(eu)) {
-                double distanciaPkmn = getDistanciaPkmn(eu, marker);
+                double distanciaAnimal = getDistanciaAnimal(eu, marker);
                 double distanciaMin = distanciaMinimaParaBatalhar;
 
-                //TODO: diminuir a distância entre treinador e pokemon
-                if (distanciaPkmn <= distanciaMin) {
+                //TODO: diminuir a distância entre jogador e especie
+                if (distanciaAnimal <= distanciaMin) {
                     // Sem internet o servidor não registraria a catalogação: nem começa o encontro,
                     // e o animal continua no mapa para tentar de novo com conexão
                     if (!RedeUtil.temInternet(this)) {
@@ -481,42 +481,42 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
                     // Fora do alcance: traça a rota até o animal (tocar de novo apaga)
                     if (alternarRota(marker)) {
                         DecimalFormat df = new DecimalFormat("0.##");
-                        Toast.makeText(this, "Você está a " + df.format(distanciaPkmn) + " metros do " + marker.getTitle() + ".\n" +
-                                "Aproxime-se pelo menos " + df.format(distanciaPkmn - distanciaMin) + " metros!", Toast.LENGTH_LONG).show();
+                        Toast.makeText(this, "Você está a " + df.format(distanciaAnimal) + " metros do " + marker.getTitle() + ".\n" +
+                                "Aproxime-se pelo menos " + df.format(distanciaAnimal - distanciaMin) + " metros!", Toast.LENGTH_LONG).show();
                     }
                 }
             }
         }
-        if ("pokestop".equals(tag)) {
-            Location Locpkstp = new Location(provider);
-            Locpkstp.setLatitude(marker.getPosition().latitude);
-            Locpkstp.setLongitude(marker.getPosition().longitude);
-            double DistPkStop = getDistanciaPkStop(eu, Locpkstp);
+        if ("ufvstop".equals(tag)) {
+            Location locUfvstop = new Location(provider);
+            locUfvstop.setLatitude(marker.getPosition().latitude);
+            locUfvstop.setLongitude(marker.getPosition().longitude);
+            double distUfvstop = getDistanciaUfvstop(eu, locUfvstop);
 
-            Log.d("POKESTOP_DISTANCIA", "Distância até " + marker.getTitle() + ": " + DistPkStop + " metros");
+            Log.d("UFVSTOP_DISTANCIA", "Distância até " + marker.getTitle() + ": " + distUfvstop + " metros");
 
             double distMin = distanciaMinimaParaBatalhar; //enquanto nao decidimos uma distancia apropriada deixar a mesma da batalha
-            if (DistPkStop > distMin) {
+            if (distUfvstop > distMin) {
                 // Fora do alcance: traça a rota até a UFVStop (tocar de novo apaga)
                 if (alternarRota(marker)) {
                     DecimalFormat df = new DecimalFormat("0.##");
-                    Toast.makeText(this, "Você está a " + df.format(DistPkStop) + " metros do " + marker.getTitle() + ".\n" + "Aproxime-se pelo menos " + df.format(DistPkStop - distMin) + " metros!", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "Você está a " + df.format(distUfvstop) + " metros do " + marker.getTitle() + ".\n" + "Aproxime-se pelo menos " + df.format(distUfvstop - distMin) + " metros!", Toast.LENGTH_LONG).show();
                 }
             } else {
                 if (marker.equals(alvoDaRota)) apagarRota();
-                //Pega o pokestop equivalente ao marcado no mapa e iniciar a tela do pokestop
-                Ufvstop pokestop = pokestopMap.get(marker);
+                //Pega o ufvstop equivalente ao marcado no mapa e iniciar a tela do ufvstop
+                Ufvstop ufvstop = ufvstopMap.get(marker);
                 Intent it = new Intent(this, UfvstopActivity.class);
-                //salvar a imagem e pokestop para recuperacao dos dados na outra activity
+                //salvar a imagem e ufvstop para recuperacao dos dados na outra activity
                 ByteArrayOutputStream stream = new ByteArrayOutputStream();
-                Bitmap foto = pokestop.getFoto();
+                Bitmap foto = ufvstop.getFoto();
                 if (foto != null)
-                    pokestop.getFoto().compress(Bitmap.CompressFormat.PNG, 80, stream);
+                    ufvstop.getFoto().compress(Bitmap.CompressFormat.PNG, 80, stream);
                 byte[] byteArray = stream.toByteArray();
 
-                LastPkstopMarker = marker;
+                LastUfvstopMarker = marker;
                 it.putExtra("foto", byteArray);
-                it.putExtra("pokestop", pokestop);
+                it.putExtra("ufvstop", ufvstop);
                 startActivity(it);
             }
         }
@@ -578,25 +578,25 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         }
     }
 
-    public void limparPokestops() {
+    public void limparUfvstops() {
         try {
-            for (Map.Entry<Marker, Ufvstop> entry : pokestopMap.entrySet()) {
-                Log.d("LimparMarker", "PokeStop: " + entry.getKey().getTitle());
+            for (Map.Entry<Marker, Ufvstop> entry : ufvstopMap.entrySet()) {
+                Log.d("LimparMarker", "UFVStop: " + entry.getKey().getTitle());
                 entry.getKey().remove();
             }
-            //limpa o dicionário de marcadores de pokéstops
-            pokestopMap.clear();
+            //limpa o dicionário de marcadores de UFVStops
+            ufvstopMap.clear();
 
         } catch (Exception e) {
             Log.e("LimparMarker", "ERRO: " + e.getMessage());
         }
     }
 
-    public void atualizaPokestops(){
+    public void atualizaUfvstops(){
         try {
             if (posicaoAtual == null) return;
 
-            for (Map.Entry<Marker, Ufvstop> entry : pokestopMap.entrySet()) {
+            for (Map.Entry<Marker, Ufvstop> entry : ufvstopMap.entrySet()) {
                 Marker marker = entry.getKey();
                 Ufvstop p = entry.getValue();
 
@@ -707,33 +707,33 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         }
     }
 
-    public void plotarPokestops() {
+    public void plotarUfvstops() {
         // Pegamos a posição atual do marcador do jogador
         if (eu != null) {
             LatLng posicaoUsuario = eu.getPosition();
 
-            ControladoraFachadaSingleton.getInstance().getPokestops(posicaoUsuario, new AoCarregarUfvstopsListener() {
+            ControladoraFachadaSingleton.getInstance().getUfvstops(posicaoUsuario, new AoCarregarUfvstopsListener() {
                 @Override
-                public void onPokestopsCarregados(List<Ufvstop> lista) {
+                public void onUfvstopsCarregados(List<Ufvstop> lista) {
                     // A resposta da rede pode chegar depois que a tela já foi fechada
                     if (isFinishing() || isDestroyed() || map == null) return;
 
                     for (Ufvstop p : lista) {
                         BitmapDescriptor iconeRef = getIconeParaUfvstop(p, posicaoAtual);
 
-                        Marker pokestopMarker = map.addMarker(new MarkerOptions()
+                        Marker ufvstopMarker = map.addMarker(new MarkerOptions()
                                 .position(new LatLng(p.getlat(), p.getlongi()))
                                 .title(p.getNome())
                                 .icon(iconeRef)
                                 .alpha(1));
 
-                        pokestopMarker.setTag("pokestop");
-                        pokestopMap.put(pokestopMarker, p);
+                        ufvstopMarker.setTag("ufvstop");
+                        ufvstopMap.put(ufvstopMarker, p);
                     }
                 }
             });
         } else {
-            Log.w("PGO", "UFVStops não buscados: o marcador do jogador ainda não existe");
+            Log.w("MAPA", "UFVStops não buscados: o marcador do jogador ainda não existe");
         }
     }
 
@@ -767,32 +767,32 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         }
     }
 
-    public double getDistanciaPkmn(Marker treinador, Marker pkmn){
-        //cria location do treinador para ver distância
-        Location trainer = new Location(provider);
-        trainer.setLatitude(treinador.getPosition().latitude);
-        trainer.setLongitude(treinador.getPosition().longitude);
+    public double getDistanciaAnimal(Marker jogador, Marker esp){
+        //cria location do jogador para ver distância
+        Location locJogador = new Location(provider);
+        locJogador.setLatitude(jogador.getPosition().latitude);
+        locJogador.setLongitude(jogador.getPosition().longitude);
 
-        //cria location do pokemon para ver distância
-        Location poke = new Location(provider);
-        poke.setLatitude(pkmn.getPosition().latitude);
-        poke.setLongitude(pkmn.getPosition().longitude);
+        //cria location do especie para ver distância
+        Location locAnimal = new Location(provider);
+        locAnimal.setLatitude(esp.getPosition().latitude);
+        locAnimal.setLongitude(esp.getPosition().longitude);
 
-        return trainer.distanceTo(poke);
+        return locJogador.distanceTo(locAnimal);
     }
 
-    public double getDistanciaPkStop(Marker treinador, Location pkStop){
-        //cria location do treinador para ver distância
-        Location trainer = new Location(provider);
-        trainer.setLatitude(treinador.getPosition().latitude);
-        trainer.setLongitude(treinador.getPosition().longitude);
+    public double getDistanciaUfvstop(Marker jogador, Location locUfvstop2){
+        //cria location do jogador para ver distância
+        Location locJogador = new Location(provider);
+        locJogador.setLatitude(jogador.getPosition().latitude);
+        locJogador.setLongitude(jogador.getPosition().longitude);
 
-        return trainer.distanceTo(pkStop);
+        return locJogador.distanceTo(locUfvstop2);
     }
 
     public void calcularLatLongMinMaxParaSorteio(Location location){
         //Sorteia os animais reais no próprio aparelho, no quadrado de ±300 m ao redor do jogador
-        //(síncrono: estamos na thread de sorteio). O sorteio antigo de Pokémon (sorteiaAparecimentos)
+        //(síncrono: estamos na thread de sorteio). O sorteio antigo por raridade (sorteiaAparecimentos)
         //foi desligado. Logs: tag SPAWN_LOCAL.
         ControladoraFachadaSingleton.getInstance().sorteiaAparecimentosAnimais(
                 location.getLatitude(), location.getLongitude());
@@ -833,11 +833,11 @@ public class MapActivity extends FragmentActivity implements LocationListener, G
         LongMax = map.addMarker(new MarkerOptions().position(new LatLng(location.getLatitude(), maxLong)).title("LongMax"));
     }
 
-    public void clickPokedex(View v){
-        //Toast.makeText(this,"Pokedex",Toast.LENGTH_SHORT).show();
+    public void clickDiario(View v){
+        //Toast.makeText(this,"Diario",Toast.LENGTH_SHORT).show();
 
         Intent it = new Intent(this, DiarioActivity.class);
-        startActivityForResult(it, MENU_POKEDEX);
+        startActivityForResult(it, MENU_DIARIO);
     }
 
     public void clickPerfil(View v){

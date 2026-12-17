@@ -28,9 +28,9 @@ import labd2m.ufv.animaliumgo.Util.ViewUnitsUtil;
 public class UfvstopActivity extends Activity {
     private TextView placeName;
     private TextView placeInfo;
-    private ImageView imgPokestopIcon;
-    private Date tempoPkstop;
-    private Ufvstop Pkstp;
+    private ImageView imgUfvstopIcon;
+    private Date tempoUfvstop;
+    private Ufvstop ufvstopAtual;
     private boolean Pegou = false;
     public String Portuga;
 
@@ -41,16 +41,16 @@ public class UfvstopActivity extends Activity {
 
         placeName = (TextView) findViewById(R.id.placeName);
         placeInfo = (TextView) findViewById(R.id.placeInfo);
-        imgPokestopIcon = (ImageView) findViewById(R.id.imgPokestopIcon);
+        imgUfvstopIcon = (ImageView) findViewById(R.id.imgUfvstopIcon);
         //ContentValues valores = new ContentValues();
-        //BancoDadosSingleton.getInstance().inserir("Pokestop",valores);
+        //BancoDadosSingleton.getInstance().inserir("Ufvstop",valores);
         Intent it = getIntent();
-        Ufvstop pokestop = (Ufvstop) it.getSerializableExtra("pokestop");
+        Ufvstop ufvstop = (Ufvstop) it.getSerializableExtra("ufvstop");
         byte[] byteArray = it.getByteArrayExtra("foto");
-        Pkstp = pokestop;
+        ufvstopAtual = ufvstop;
         Cursor cTradutor = BancoDadosSingleton.getInstance().buscar("traducao trad",
                 new String[]{"trad.portugues portugues"},
-                "trad.ingles = ?", new String[]{String.valueOf(pokestop.getDescri())},
+                "trad.ingles = ?", new String[]{String.valueOf(ufvstop.getDescri())},
                 "");
         if (cTradutor.getCount()>0) {
             while (cTradutor.moveToNext()) {
@@ -60,11 +60,11 @@ public class UfvstopActivity extends Activity {
         } else {
             Portuga = " ";
         }
-        placeName.setText(pokestop.getNome());
+        placeName.setText(ufvstop.getNome());
         placeInfo.setText(Portuga);
         if(byteArray != null)
-            imgPokestopIcon.setImageBitmap(BitmapFactory.decodeByteArray(byteArray, 0, byteArray.length));
-        tempoPkstop = pokestop.getUltimoAcesso();
+            imgUfvstopIcon.setImageBitmap(BitmapFactory.decodeByteArray(byteArray, 0, byteArray.length));
+        tempoUfvstop = ufvstop.getUltimoAcesso();
         cTradutor.close();
 
         // Android 13+: o gesto/botão voltar passa por aqui (no 16 o onBackPressed não é mais chamado)
@@ -87,8 +87,8 @@ public class UfvstopActivity extends Activity {
     // Leva de volta ao mapa a hora da última interação, para ele atualizar o ícone do UFVStop
     private void voltarAoMapa() {
         Intent it = new Intent(this, MapActivity.class);
-        it.putExtra("tempo", tempoPkstop);
-        it.putExtra("pokestop", Pkstp);
+        it.putExtra("tempo", tempoUfvstop);
+        it.putExtra("ufvstop", ufvstopAtual);
         it.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         startActivity(it);
         finish();
@@ -101,24 +101,24 @@ public class UfvstopActivity extends Activity {
         Pegou = false;
         Date TempoAtual = Calendar.getInstance().getTime();
 
-        InteracaoUfvstop inter = ControladoraFachadaSingleton.getInstance().getUltimaInteracao(Pkstp);
+        InteracaoUfvstop inter = ControladoraFachadaSingleton.getInstance().getUltimaInteracao(ufvstopAtual);
 
         if(inter.getUltimoAcesso() == null){
-            ControladoraFachadaSingleton.getInstance().interagePokestop(Pkstp, TempoAtual);
+            ControladoraFachadaSingleton.getInstance().interageUfvstop(ufvstopAtual, TempoAtual);
             Pegou = true;
         }
         else{
             long diffMs = TempoAtual.getTime() - inter.getUltimoAcesso().getTime();
-            if(diffMs >= ControladoraFachadaSingleton.COOLDOWN_POKESTOP_MS){
+            if(diffMs >= ControladoraFachadaSingleton.COOLDOWN_UFVSTOP_MS){
 
-                ControladoraFachadaSingleton.getInstance().interagePokestop(Pkstp, TempoAtual);
+                ControladoraFachadaSingleton.getInstance().interageUfvstop(ufvstopAtual, TempoAtual);
 
                 //Pega o ovo
                 Pegou = true;
             }
             else{
                 // Arredonda para cima para nunca exibir "0 segundos" enquanto ainda há espera
-                long segundosRestantes = (ControladoraFachadaSingleton.COOLDOWN_POKESTOP_MS - diffMs + 999) / 1000;
+                long segundosRestantes = (ControladoraFachadaSingleton.COOLDOWN_UFVSTOP_MS - diffMs + 999) / 1000;
                 mostrarToast("Espere mais " + segundosRestantes + " segundos", Toast.LENGTH_SHORT);
             }
 

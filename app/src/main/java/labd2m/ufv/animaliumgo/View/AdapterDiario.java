@@ -55,9 +55,9 @@ public class AdapterDiario extends BaseAdapter {
         try {
             Animal animal = animais.get(position);
 
-            TextView nome = (TextView) view.findViewById(R.id.txtNomePokemonPokedex);
-            TextView nomeCientifico = (TextView) view.findViewById(R.id.txtNumeroPokemonPokedex);
-            ImageView imagem = (ImageView) view.findViewById(R.id.imagemPokemonPokedex);
+            TextView nome = (TextView) view.findViewById(R.id.txtNomeEspecieDiario);
+            TextView nomeCientifico = (TextView) view.findViewById(R.id.txtNumeroEspecieDiario);
+            ImageView imagem = (ImageView) view.findViewById(R.id.imagemEspecieDiario);
 
             nome.setText(animal.getNomePopular());
             nomeCientifico.setText(animal.getNomeCientifico());

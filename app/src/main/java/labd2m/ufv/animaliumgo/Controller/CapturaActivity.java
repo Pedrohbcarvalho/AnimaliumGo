@@ -44,7 +44,7 @@ import labd2m.ufv.animaliumgo.View.MiraEnquadramentoView;
 
 public class CapturaActivity extends Activity implements SensorEventListener {
     // ===== CAPTURA POR ENQUADRAMENTO (etapa 1) =====
-    // Catalogar mantendo o animal no círculo central. O fluxo antigo da Pokébola (arrastar/arremessar)
+    // Catalogar mantendo o animal no círculo central. O fluxo antigo da bola (arrastar/arremessar)
     // foi retirado em 15/12/2026, então esta chave precisa ficar true: com false não há como capturar.
     private static final boolean MODO_CAPTURA_ENQUADRAMENTO = true;
     // 3 s: varrer a cena passa pelo círculo em < 0,5 s, então exige intenção, mas não cansa o braço
@@ -103,8 +103,8 @@ public class CapturaActivity extends Activity implements SensorEventListener {
     public float escalaX;   //usada para converter leituras em pixel
     public float escalaY;   //usada para converter leituras em pixel
 
-    public float centerXpokeball;   //centro horizontal ajustado
-    public float centerYpokeball;   //centro vertical ajustado
+    public float centerXbola;   //centro horizontal ajustado
+    public float centerYbola;   //centro vertical ajustado
 
     public float grauXtotal = 0;
     public float grauYtotal = 0;
@@ -123,17 +123,17 @@ public class CapturaActivity extends Activity implements SensorEventListener {
     float distanciaEsquerdaX;
     float distanciaDireitaX;
 
-    public float percentImagePokemon = (float) 0.5;
-    public boolean imagemPokemonPreparada = false;
-    public float larguraImgPokemon = 0;
-    public float alturaImgPokemon = 0;
-    public float[] limitesPokemon;
+    public float percentImageEspecie = (float) 0.5;
+    public boolean imagemEspeciePreparada = false;
+    public float larguraImgEspecie = 0;
+    public float alturaImgEspecie = 0;
+    public float[] limitesEspecie;
 
-    public float percentImagePokeball = (float) 0.15;
-    public boolean imagemPokeballPreparada = false;
-    public float larguraImgPokeball = 0;
-    public float alturaImgPokeball = 0;
-    public float[] limitesPokeball;
+    public float percentImageBola = (float) 0.15;
+    public boolean imagemBolaPreparada = false;
+    public float larguraImgBola = 0;
+    public float alturaImgBola = 0;
+    public float[] limitesBola;
 
     public boolean capturou = false;
 
@@ -157,7 +157,7 @@ public class CapturaActivity extends Activity implements SensorEventListener {
     private CameraPreview mPreview;
     private Camera mCamera;
 
-    private TextView nomePkmnCaptura;
+    private TextView nomeAnimalCaptura;
 
     private Animal animal;
     private Aparecimento ap;
@@ -186,7 +186,7 @@ public class CapturaActivity extends Activity implements SensorEventListener {
 
         //Toast.makeText(this, "X: " + dimenX + "px Y: " + dimenY + "px", Toast.LENGTH_LONG).show();
 
-        //Inicia tema da batalha pokemon
+        //Inicia tema da batalha especie
         mpBattle = MediaPlayer.create(getBaseContext(), R.raw.battle);
         mpBattle.setLooping(true);
         atribuirVolumeMediaPlayer(mpBattle, 90); //diminui o volume do tema da batalha para compensar audio alto
@@ -204,35 +204,35 @@ public class CapturaActivity extends Activity implements SensorEventListener {
 
         //Define label avisando se o animal é conhecido ou novo. Se as capturas do jogador
         //ainda não carregaram do servidor, esconde o rótulo em vez de arriscar um "novo" errado.
-        TextView labelPkmnNovo = (TextView) findViewById(R.id.labelPkmnNovo);
+        TextView labelAnimalNovo = (TextView) findViewById(R.id.labelAnimalNovo);
         ControladoraFachadaSingleton controladora = ControladoraFachadaSingleton.getInstance();
         if (!controladora.isCapturasCarregadas())
-            labelPkmnNovo.setVisibility(View.INVISIBLE);
+            labelAnimalNovo.setVisibility(View.INVISIBLE);
         else if (controladora.isAnimalCapturado(animal.getId()))
-            labelPkmnNovo.setText("conhecido");
+            labelAnimalNovo.setText("conhecido");
         else
-            labelPkmnNovo.setText("novo");
+            labelAnimalNovo.setText("novo");
 
         //seta label com o nome do animal a ser capturado
-        nomePkmnCaptura = (TextView) findViewById(R.id.txtNomePkmnCaptura);
+        nomeAnimalCaptura = (TextView) findViewById(R.id.txtNomeAnimalCaptura);
         //garante só rodar após as views estarem na tela
-        nomePkmnCaptura.post(new Runnable() {
+        nomeAnimalCaptura.post(new Runnable() {
             @Override
             public void run() {
-                nomePkmnCaptura.setText(animal.getNomePopular());
-                nomePkmnCaptura.measure(0,0);
+                nomeAnimalCaptura.setText(animal.getNomePopular());
+                nomeAnimalCaptura.measure(0,0);
                 //Posiciona o nome na lateral superior direita com margem de 8dp à direita
-                nomePkmnCaptura.setX(dimenX - nomePkmnCaptura.getMeasuredWidth() - ViewUnitsUtil.convertDpToPixel(8));
+                nomeAnimalCaptura.setX(dimenX - nomeAnimalCaptura.getMeasuredWidth() - ViewUnitsUtil.convertDpToPixel(8));
             }
         });
 
-        img = (ImageView) findViewById(R.id.pokemon);
+        img = (ImageView) findViewById(R.id.especie);
 
         if (MODO_CAPTURA_ENQUADRAMENTO) {
             configuraEnquadramento();
-            //o posicionamento é postado depois do runnable de configuraPokemon(), então roda já com o tamanho calculado
+            //o posicionamento é postado depois do runnable de configuraEspecie(), então roda já com o tamanho calculado
             ImagemRemotaUtil.carregarFotoGrande(img, animal.getFotoUrl(), () -> {
-                configuraPokemon();
+                configuraEspecie();
                 if (SPAWN_AO_REDOR)
                     sorteiaPosicaoAoRedor();     //etapa 2: em qualquer direção (360°)
                 else
@@ -257,8 +257,8 @@ public class CapturaActivity extends Activity implements SensorEventListener {
         //Para de escutar os sensores
         sensorManager.unregisterListener(this);
         handlerEnquadramento.removeCallbacks(verificaEnquadramento); //só a verificação: um finish() já agendado continua valendo
-        imagemPokemonPreparada = false;
-        imagemPokeballPreparada = false;
+        imagemEspeciePreparada = false;
+        imagemBolaPreparada = false;
 
         //pause a musica da batalha
         mpBattle.pause();
@@ -349,8 +349,8 @@ public class CapturaActivity extends Activity implements SensorEventListener {
             speed = clamp(speed + acceleration * elapsed, -0.25f, +0.25f);
             distance = clamp(distance + speed * elapsed, 0.25f, 0.75f);
 
-            percentImagePokemon = 1f - (float) distance;
-            configuraPokemon();
+            percentImageEspecie = 1f - (float) distance;
+            configuraEspecie();
 
             Log.i("Accel", String.format("A=%.1f S=%.1f D=%.1f N=%.1f", acceleration, speed, distance, accelerationNoise));
         }
@@ -446,20 +446,20 @@ public class CapturaActivity extends Activity implements SensorEventListener {
             //arrumar reentrada compensando a largura da imagem - FEITO
             if (grauYtotal > 0) {
                 //obtem diferença em graus em relação ao centro
-                if (Math.abs(Math.abs(grauYtotal) - 360) <= (distanciaEsquerdaX + larguraImgPokemon) / escalaX) {
+                if (Math.abs(Math.abs(grauYtotal) - 360) <= (distanciaEsquerdaX + larguraImgEspecie) / escalaX) {
                     //if(Math.abs(Math.abs(grauYtotal) - 360) <= distanciaEsquerdaX/escalaX){
 
-                    Log.d("Passei", "DE: " + distanciaEsquerdaX + " DimX: " + dimenX + " PI: " + percentImagePokemon + " EX: " + escalaX);
-                    Log.d("Passei", "estive aqui horizontal " + grauYtotal + " " + (distanciaEsquerdaX + larguraImgPokemon) / escalaX);
+                    Log.d("Passei", "DE: " + distanciaEsquerdaX + " DimX: " + dimenX + " PI: " + percentImageEspecie + " EX: " + escalaX);
+                    Log.d("Passei", "estive aqui horizontal " + grauYtotal + " " + (distanciaEsquerdaX + larguraImgEspecie) / escalaX);
 
                     //img.setX(5); //compensa os limites
                     //img.setX(-img.getMeasuredWidth());
 
-                    img.setX(-larguraImgPokemon);
+                    img.setX(-larguraImgEspecie);
                     centerX = img.getX();
                     //distanciaEsquerdaX = centerX;
                     //distanciaEsquerdaX = escalaX; //para forçar quociente 1 após primeiro loop
-                    distanciaEsquerdaX = escalaX - larguraImgPokemon; //para forçar quociente 1 após primeiro loop
+                    distanciaEsquerdaX = escalaX - larguraImgEspecie; //para forçar quociente 1 após primeiro loop
                     distanciaDireitaX = dimenX - centerX;
                     grauYtotal = 0;
                 }
@@ -469,19 +469,19 @@ public class CapturaActivity extends Activity implements SensorEventListener {
             //arrumar reentrada compensando a altura da imagem - FEITO
             if (grauXtotal > 0) {
                 //obtem diferença em graus em relação ao centro
-                if (Math.abs(Math.abs(grauXtotal) - 360) <= (distanciaTopoY + alturaImgPokemon) / escalaY) {
+                if (Math.abs(Math.abs(grauXtotal) - 360) <= (distanciaTopoY + alturaImgEspecie) / escalaY) {
                     //if(Math.abs(Math.abs(grauXtotal) - 360) <= distanciaTopoY/escalaY){
 
-                    Log.d("Passei", "estive aqui vertical " + grauXtotal + " " + (distanciaTopoY + alturaImgPokemon) / escalaY);
+                    Log.d("Passei", "estive aqui vertical " + grauXtotal + " " + (distanciaTopoY + alturaImgEspecie) / escalaY);
 
                     //img.setY(5); //compensa os limites
                     //img.setY(-img.getMeasuredHeight());
 
-                    img.setY(-alturaImgPokemon);
+                    img.setY(-alturaImgEspecie);
                     centerY = img.getY();
                     //distanciaTopoY = centerY;
                     //distanciaTopoY = escalaY; //para forçar quociente 1 após primeiro loop
-                    distanciaTopoY = escalaY - alturaImgPokemon; //para forçar quociente 1 após primeiro loop
+                    distanciaTopoY = escalaY - alturaImgEspecie; //para forçar quociente 1 após primeiro loop
                     distanciaBaseY = dimenY - centerY;
                     grauXtotal = 0;
                 }
@@ -499,9 +499,9 @@ public class CapturaActivity extends Activity implements SensorEventListener {
                 }
             }
 
-            //obtem limites do pokemon
+            //obtem limites do especie
             // TODO: obter limites tambem fora do onSensorChanged para permitir celulares sem o giroscópio a jogarem
-            limitesPokemon = getLeftRightTopBottomImage(img.getX(),img.getY(),alturaImgPokemon,larguraImgPokemon);
+            limitesEspecie = getLeftRightTopBottomImage(img.getX(),img.getY(),alturaImgEspecie,larguraImgEspecie);
         }
     }
 
@@ -554,31 +554,31 @@ public class CapturaActivity extends Activity implements SensorEventListener {
         return limites;
     }
 
-    public void configuraPokemon(){
+    public void configuraEspecie(){
         //garante só rodar após as views estarem na tela
         img.post(new Runnable() {
             @Override
             public void run() {
-                //define largura do pokemon em relação ao tamanho da tela
-                larguraImgPokemon = dimenX * percentImagePokemon;
+                //define largura do especie em relação ao tamanho da tela
+                larguraImgEspecie = dimenX * percentImageEspecie;
                 //tamanho real da foto do animal (bitmap já carregado); não depende de o layout
                 //já ter medido a view depois do setImageBitmap
                 float larguraOriginal = img.getDrawable() != null ? img.getDrawable().getIntrinsicWidth() : img.getMeasuredWidth();
                 float alturaOriginal = img.getDrawable() != null ? img.getDrawable().getIntrinsicHeight() : img.getMeasuredHeight();
                 //obtem propoção da imagem redimensionada
-                float proporcaoPokemon = (larguraImgPokemon * 100) / larguraOriginal;
+                float proporcaoEspecie = (larguraImgEspecie * 100) / larguraOriginal;
                 //define altura do animal de forma proporcional
-                alturaImgPokemon = alturaOriginal * proporcaoPokemon / 100;
+                alturaImgEspecie = alturaOriginal * proporcaoEspecie / 100;
 
                 //obtem o centro da tela
                 //COLOCAR ELE RANDOMICO Mais pra frente
-                centerX = dimenX / 2 - (((int) larguraImgPokemon) / 2);
-                centerY = dimenY / 2 - (((int) alturaImgPokemon) / 2);
+                centerX = dimenX / 2 - (((int) larguraImgEspecie) / 2);
+                centerY = dimenY / 2 - (((int) alturaImgEspecie) / 2);
 
                 //X: 1200 Y: 1834 CX: 300.0 CY: 459.0 IMG_X: 600 IMG_Y: 917
 
                 //modifica o tamanho da imagem e centraliza o mesmo na tela
-                AbsoluteLayout.LayoutParams params = new AbsoluteLayout.LayoutParams((int) larguraImgPokemon, (int) alturaImgPokemon, (int) centerX, (int) centerY);
+                AbsoluteLayout.LayoutParams params = new AbsoluteLayout.LayoutParams((int) larguraImgEspecie, (int) alturaImgEspecie, (int) centerX, (int) centerY);
                 img.setLayoutParams(params);
 
                 //calcula distâncias iniciais
@@ -592,9 +592,9 @@ public class CapturaActivity extends Activity implements SensorEventListener {
                 escalaY = dimenY / 72;
 
                 Log.i("Dimensão", "X: " + dimenX + " Y: " + dimenY + " CX: " + centerX + " CY: " + centerY +
-                        " IMG_X: " + (int) larguraImgPokemon + " IMG_Y: " + (int) alturaImgPokemon);
+                        " IMG_X: " + (int) larguraImgEspecie + " IMG_Y: " + (int) alturaImgEspecie);
 
-                imagemPokemonPreparada = true;
+                imagemEspeciePreparada = true;
             }
         });
     }
@@ -611,9 +611,9 @@ public class CapturaActivity extends Activity implements SensorEventListener {
     // fuga por demora, tempo-limite do encontro e tamanho fixo.
     // Ainda NÃO existe: menu de frutas.
 
-    //Com a Pokébola desligada ela nunca fica "preparada"; os sensores só dependem dela no fluxo antigo
+    //Com a bola desligada ela nunca fica "preparada"; os sensores só dependem dela no fluxo antigo
     private boolean isCenaPronta() {
-        return imagemPokemonPreparada && (MODO_CAPTURA_ENQUADRAMENTO || imagemPokeballPreparada);
+        return imagemEspeciePreparada && (MODO_CAPTURA_ENQUADRAMENTO || imagemBolaPreparada);
     }
 
     //Coloca a mira por cima de tudo (uma vez só, mesmo com vários onResume)
@@ -627,7 +627,7 @@ public class CapturaActivity extends Activity implements SensorEventListener {
         raioMira = dimenX * FRACAO_RAIO_MIRA;
         mira = new MiraEnquadramentoView(this);
         mira.setRaio(raioMira);
-        mira.setCentro(dimenX / 2f, dimenY / 2f); //mesmo centro usado para posicionar o animal em configuraPokemon()
+        mira.setCentro(dimenX / 2f, dimenY / 2f); //mesmo centro usado para posicionar o animal em configuraEspecie()
 
         AbsoluteLayout camada = (AbsoluteLayout) findViewById(R.id.imagemAR);
         camada.addView(mira, new AbsoluteLayout.LayoutParams(
@@ -635,7 +635,7 @@ public class CapturaActivity extends Activity implements SensorEventListener {
     }
 
     //O animal nasce deslocado (mas visível) para o jogador ter que enquadrar.
-    //Usa translation, igual ao giroscópio, então os layout params refeitos por configuraPokemon() não desfazem o deslocamento.
+    //Usa translation, igual ao giroscópio, então os layout params refeitos por configuraEspecie() não desfazem o deslocamento.
     //Usado só com SPAWN_AO_REDOR = false; o spawn fora do eixo da câmera (etapa 2) é sorteiaPosicaoAoRedor().
     private void posicionaAnimalForaDaMira() {
         img.post(new Runnable() {
@@ -680,8 +680,8 @@ public class CapturaActivity extends Activity implements SensorEventListener {
                     dentro = Math.hypot(deslocamentoTelaX(), deslocamentoTelaY()) <= raioMira;
                 } else {
                     //etapa 1. Centro do animal: a rotação do giroscópio gira em torno dele, então não interfere
-                    float centroAnimalX = img.getX() + larguraImgPokemon / 2;
-                    float centroAnimalY = img.getY() + alturaImgPokemon / 2;
+                    float centroAnimalX = img.getX() + larguraImgEspecie / 2;
+                    float centroAnimalY = img.getY() + alturaImgEspecie / 2;
                     dentro = Math.hypot(centroAnimalX - dimenX / 2f, centroAnimalY - dimenY / 2f) <= raioMira;
                 }
 
@@ -761,8 +761,8 @@ public class CapturaActivity extends Activity implements SensorEventListener {
 
     private void aplicaPosicaoAngular() {
         if (!isCenaPronta() || !deslocamentoInicialAplicado || encontroEncerrado) return;
-        img.setX(dimenX / 2f + deslocamentoTelaX() - larguraImgPokemon / 2);
-        img.setY(dimenY / 2f + deslocamentoTelaY() - alturaImgPokemon / 2);
+        img.setX(dimenX / 2f + deslocamentoTelaX() - larguraImgEspecie / 2);
+        img.setY(dimenY / 2f + deslocamentoTelaY() - alturaImgEspecie / 2);
         img.setRotation(rollAcumulado); //mantém o animal "nivelado" com o mundo, como antes
     }
 
@@ -886,11 +886,11 @@ public class CapturaActivity extends Activity implements SensorEventListener {
     }
 
     //verifica interseção
-    public boolean isCapturou(float pkball[],float pkmn[], boolean cap){
-        if(pkball[0] <= pkmn[1] &&
-                pkmn[0] <= pkball[1] &&
-                pkball[2] <= pkmn[3] &&
-                pkmn[2] <= pkball[3] && !cap){
+    public boolean isCapturou(float pkball[],float esp[], boolean cap){
+        if(pkball[0] <= esp[1] &&
+                esp[0] <= pkball[1] &&
+                pkball[2] <= esp[3] &&
+                esp[2] <= pkball[3] && !cap){
             return true;
         }else{
             return false;

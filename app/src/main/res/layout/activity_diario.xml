@@ -11,7 +11,7 @@
         android:background="@drawable/view_fundo_barra_navegacao"
         android:layout_alignParentTop="true"
         android:layout_alignParentLeft="true"
-        android:id="@+id/barraVoltarPokedex">
+        android:id="@+id/barraVoltarDiario">
 
         <ImageButton
             android:layout_width="25dp"
@@ -23,7 +23,7 @@
             android:adjustViewBounds="true"
             android:src="@drawable/ic_action_back"
             android:background="@android:color/transparent"
-            android:id="@+id/voltarPokedex"
+            android:id="@+id/voltarDiario"
             android:onClick="clickVoltar"/>
 
         <TextView
@@ -34,9 +34,9 @@
             android:textStyle="normal"
             android:textColor="#FFFFFF"
             android:layout_marginLeft="10dp"
-            android:id="@+id/txtTituloPokedex"
+            android:id="@+id/txtTituloDiario"
             android:layout_centerVertical="true"
-            android:layout_toRightOf="@+id/voltarPokedex" />
+            android:layout_toRightOf="@+id/voltarDiario" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -48,8 +48,8 @@
             android:layout_marginTop="5dp"
             android:layout_marginBottom="3dp"
             android:layout_marginRight="5dp"
-            android:id="@+id/txtPokedexTotal"
-            android:layout_below="@+id/voltarPokedex"
+            android:id="@+id/txtDiarioTotal"
+            android:layout_below="@+id/voltarDiario"
             android:layout_alignParentRight="true" />
 
     </RelativeLayout>
@@ -57,7 +57,7 @@
     <ListView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:id="@+id/listaPokedex"
-        android:layout_below="@+id/barraVoltarPokedex"/>
+        android:id="@+id/listaDiario"
+        android:layout_below="@+id/barraVoltarDiario"/>
 
 </RelativeLayout>

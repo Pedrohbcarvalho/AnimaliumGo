@@ -57,7 +57,7 @@
                 android:text="nome do usuário"
                 android:textStyle="bold"
                 android:textAppearance="?android:attr/textAppearanceLarge"
-                android:id="@+id/txtNomeTreinadorPerfil"/>
+                android:id="@+id/txtNomeJogadorPerfil"/>
 
             <ProgressBar
                 android:id="@+id/progressBar"
@@ -99,8 +99,8 @@
                 android:adjustViewBounds="true"
                 android:layout_marginBottom="5dp"
                 android:layout_marginTop="10dp"
-                android:id="@+id/imgTreinadorPerfil"
-                android:layout_below="@+id/txtNomeTreinadorPerfil"
+                android:id="@+id/imgJogadorPerfil"
+                android:layout_below="@+id/txtNomeJogadorPerfil"
                 android:layout_centerHorizontal="true"
                 android:src="@drawable/male_grande"/>
 
@@ -108,7 +108,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:id="@+id/labelInicioAventuraPerfil"
-                android:layout_below="@+id/imgTreinadorPerfil"
+                android:layout_below="@+id/imgJogadorPerfil"
                 android:layout_centerHorizontal="true"
                 android:text="Início da Aventura:"
                 android:textStyle="bold"

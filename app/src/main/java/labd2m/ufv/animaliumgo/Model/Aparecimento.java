@@ -8,7 +8,7 @@ import java.io.Serializable;
 public class Aparecimento implements Serializable {
     private double latitude;
     private double longitude;
-    private Pokemon pokemon; // legado: só a troca Bluetooth ainda usa
+    private Especie especie; // legado: só a troca Bluetooth ainda usa
     private Animal animal;   // animal real sorteado pelo backend (spawn do mapa)
 
     public Animal getAnimal() {
@@ -35,11 +35,11 @@ public class Aparecimento implements Serializable {
         this.longitude = longitude;
     }
 
-    public Pokemon getPokemon() {
-        return pokemon;
+    public Especie getEspecie() {
+        return especie;
     }
 
-    public void setPokemon(Pokemon pokemon) {
-        this.pokemon = pokemon;
+    public void setEspecie(Especie especie) {
+        this.especie = especie;
     }
 }

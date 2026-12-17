@@ -152,11 +152,11 @@ public class OvosActivity extends Activity {
             if (i > 0) nomes.append(i == qtd - 1 ? " e " : ", ");
             nomes.append(animaisChocados.get(i).getNomePopular());
         }
-        TextView txt = (TextView) layout.findViewById(R.id.txtPokemon);
+        TextView txt = (TextView) layout.findViewById(R.id.txtEspecie);
         txt.setText("Oba! " + nomes + (qtd == 1 ? " foi chocado!" : " foram chocados!")
                 + " (+" + (100 * qtd) + " XP)");
 
-        int[] idsFotos = {R.id.imgPokemon, R.id.imgPokemon2, R.id.imgPokemon3};
+        int[] idsFotos = {R.id.imgEspecie, R.id.imgEspecie2, R.id.imgEspecie3};
         int ladoPx = (int) ViewUnitsUtil.convertDpToPixel(TAMANHO_FOTO_TOAST_DP);
         for (int i = 0; i < Math.min(qtd, 3); i++) {
             ImageView foto = (ImageView) layout.findViewById(idsFotos[i]);

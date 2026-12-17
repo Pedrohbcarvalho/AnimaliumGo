@@ -85,7 +85,7 @@ public class TrocaListaAnimaisActivity extends Activity implements AdapterView.O
 
         minhasEspecies.addAll(ControladoraFachadaSingleton.getInstance().getAnimaisCapturados());
         adapterEspecies = new AdapterTrocaAnimais(minhasEspecies, this);
-        ListView listView = (ListView) findViewById(R.id.listaTrocaPokemons);
+        ListView listView = (ListView) findViewById(R.id.listaTrocaEspecies);
         listView.setAdapter(adapterEspecies);
         listView.setOnItemClickListener(this);
 
@@ -135,7 +135,7 @@ public class TrocaListaAnimaisActivity extends Activity implements AdapterView.O
     @Override
     public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
         ofertado = minhasEspecies.get(position);
-        mostrarFoto(R.id.meu_pokemon_selecionado, ofertado);
+        mostrarFoto(R.id.meu_animal_selecionado, ofertado);
         adapterEspecies.setSelected(position);
         adapterEspecies.notifyDataSetChanged();
 
@@ -236,7 +236,7 @@ public class TrocaListaAnimaisActivity extends Activity implements AdapterView.O
             case "OFERTA":
                 if (partes.length < 2) return;
                 recebido = especiePorId(Integer.parseInt(partes[1].trim()));
-                mostrarFoto(R.id.outro_pokemon_selecionado, recebido);
+                mostrarFoto(R.id.outro_animal_selecionado, recebido);
                 if (ControladoraFachadaSingleton.getInstance().isAnimalCapturado(recebido.getId())) {
                     avisar("O outro jogador ofereceu " + recebido.getNomePopular() + ", que você já tem no Diário.");
                 } else {

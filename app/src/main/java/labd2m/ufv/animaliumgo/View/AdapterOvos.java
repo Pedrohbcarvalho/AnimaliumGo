@@ -41,13 +41,13 @@ public class AdapterOvos extends BaseAdapter {
     @Override
     public long getItemId(int position) { return ovos.get(position).getIdOvo(); }
 
-    // Desenho do ovo (ou da incubadora) pela cor sorteada pelo servidor
+    // Desenho do ovo pela cor sorteada pelo servidor: solto, ou no ninho enquanto é incubado
     private static int desenho(String cor, boolean incubado) {
         switch (cor) {
-            case "laranja": return incubado ? R.drawable.incubadora_laranja : R.drawable.ovo_laranja;
-            case "azul": return incubado ? R.drawable.incubadora_azul : R.drawable.ovo_azul;
-            case "vermelho": return incubado ? R.drawable.incubadora_vermelha : R.drawable.ovo_vermelho;
-            default: return incubado ? R.drawable.incubadora_verde : R.drawable.ovo_verde;
+            case "laranja": return incubado ? R.drawable.ninho_ovo_laranja : R.drawable.ovo_laranja;
+            case "azul": return incubado ? R.drawable.ninho_ovo_azul : R.drawable.ovo_azul;
+            case "vermelho": return incubado ? R.drawable.ninho_ovo_vermelho : R.drawable.ovo_vermelho;
+            default: return incubado ? R.drawable.ninho_ovo_verde : R.drawable.ovo_verde;
         }
     }
 

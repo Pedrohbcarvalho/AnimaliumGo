@@ -8,7 +8,7 @@
     android:paddingRight="10dp">
 
     <ImageView
-        android:id="@+id/imgPokemon"
+        android:id="@+id/imgEspecie"
         android:layout_width="60dp"
         android:layout_height="60dp"
         android:layout_alignParentStart="true"
@@ -18,29 +18,29 @@
         android:src="@drawable/place_image_holder" />
 
     <ImageView
-        android:id="@+id/imgPokemon2"
+        android:id="@+id/imgEspecie2"
         android:layout_width="60dp"
         android:layout_height="60dp"
         android:layout_marginStart="20dp"
         android:layout_marginTop="15dp"
-        android:layout_toEndOf="@+id/imgPokemon"
+        android:layout_toEndOf="@+id/imgEspecie"
         android:src="@drawable/place_image_holder" />
 
     <ImageView
-        android:id="@+id/imgPokemon3"
+        android:id="@+id/imgEspecie3"
         android:layout_width="60dp"
         android:layout_height="60dp"
         android:layout_alignParentTop="true"
         android:layout_marginStart="20dp"
         android:layout_marginTop="15dp"
-        android:layout_toEndOf="@+id/imgPokemon2"
+        android:layout_toEndOf="@+id/imgEspecie2"
         android:src="@drawable/place_image_holder" />
 
     <TextView
-        android:id="@+id/txtPokemon"
+        android:id="@+id/txtEspecie"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/imgPokemon"
+        android:layout_below="@+id/imgEspecie"
         android:layout_centerHorizontal="true"
         android:layout_marginTop="10dp"
         android:textColor="#FFF"
@@ -51,7 +51,7 @@
         android:id="@+id/textView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_below="@+id/txtPokemon"
+        android:layout_below="@+id/txtEspecie"
         android:layout_centerHorizontal="true"
         android:layout_marginTop="0dp"
         android:text="foram chocados!"
